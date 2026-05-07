@@ -1,0 +1,3028 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real Estate Deal Tracker</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --card: #232734;
+    --card-hover: #2a2f3f;
+    --border: #2e3348;
+    --text: #e4e6f0;
+    --text-dim: #8b8fa3;
+    --accent: #6c63ff;
+    --accent-glow: rgba(108,99,255,0.25);
+    --green: #34d399;
+    --green-dim: rgba(52,211,153,0.15);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.15);
+    --yellow: #fbbf24;
+    --yellow-dim: rgba(251,191,36,0.15);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.15);
+    --orange: #fb923c;
+    --orange-dim: rgba(251,146,60,0.15);
+    --radius: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: auto;
+  }
+
+  /* HEADER */
+  .header {
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .header-stats {
+    display: flex;
+    gap: 24px;
+    font-size: 13px;
+  }
+  .stat { display: flex; align-items: center; gap: 6px; }
+  .stat-value { font-weight: 700; font-size: 15px; }
+  .stat-label { color: var(--text-dim); }
+
+  .header-actions { display: flex; gap: 10px; }
+
+  /* BUTTONS */
+  .btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: var(--card-hover); border-color: var(--accent); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #5b52ee; box-shadow: 0 0 16px var(--accent-glow); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-danger { color: var(--red); }
+  .btn-danger:hover { background: var(--red-dim); border-color: var(--red); }
+
+  /* BOARD */
+  .board {
+    display: flex;
+    gap: 14px;
+    padding: 20px;
+    min-height: calc(100vh - 70px);
+    overflow-x: auto;
+  }
+
+  /* COLUMN */
+  .column {
+    min-width: 280px;
+    max-width: 280px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 100px);
+  }
+  .column-header {
+    padding: 14px 16px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .column-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .column-count {
+    background: var(--card);
+    color: var(--text-dim);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .column-revenue {
+    font-size: 11px;
+    color: var(--green);
+    font-weight: 600;
+  }
+  .column-body {
+    padding: 10px;
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .column-body.drag-over {
+    background: rgba(108,99,255,0.06);
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+  .add-card-btn {
+    padding: 10px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    cursor: pointer;
+    border-top: 1px solid var(--border);
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .add-card-btn:hover { color: var(--accent); background: var(--accent-glow); }
+
+  /* DEAL CARD */
+  .deal-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    cursor: grab;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .deal-card:hover { border-color: var(--accent); box-shadow: 0 2px 12px rgba(0,0,0,0.3); }
+  .deal-card.dragging { opacity: 0.4; transform: rotate(2deg); }
+  .deal-card-address {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+  .deal-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 500;
+  }
+  .tag-price { background: var(--blue-dim); color: var(--blue); }
+  .tag-revenue { background: var(--green-dim); color: var(--green); }
+  .deal-card-dates {
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .deal-card-actions {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .deal-card:hover .deal-card-actions { opacity: 1; }
+  .icon-btn {
+    width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 6px;
+    border: none;
+    background: var(--surface);
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover { color: var(--text); background: var(--border); }
+  .icon-btn.delete:hover { color: var(--red); background: var(--red-dim); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    width: 440px;
+    max-width: 90vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    transform: translateY(10px);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal h2 {
+    font-size: 18px;
+    margin-bottom: 20px;
+    font-weight: 700;
+  }
+  .form-group {
+    margin-bottom: 14px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .form-row { display: flex; gap: 12px; }
+  .form-row .form-group { flex: 1; }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 20px;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+  /* DOCUMENTS MODULE */
+  .deal-card-docs {
+    margin-top: 8px;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+  .docs-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-dim);
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.15s;
+  }
+  .docs-toggle:hover { color: var(--accent); }
+  .docs-toggle .doc-icon {
+    font-size: 13px;
+  }
+  .docs-toggle .doc-count {
+    background: var(--accent);
+    color: #fff;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-weight: 600;
+    min-width: 18px;
+    text-align: center;
+  }
+  .docs-toggle .chevron {
+    margin-left: auto;
+    font-size: 10px;
+    transition: transform 0.2s;
+  }
+  .docs-toggle.expanded .chevron { transform: rotate(90deg); }
+  .docs-list {
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+    max-height: 150px;
+    overflow-y: auto;
+  }
+  .docs-list.open { display: flex; }
+  .doc-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: var(--surface);
+    font-size: 11px;
+    transition: background 0.15s;
+  }
+  .doc-item:hover { background: var(--border); }
+  .doc-item-icon { font-size: 12px; flex-shrink: 0; }
+  .doc-item-info { flex: 1; min-width: 0; }
+  .doc-item-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+  }
+  .doc-item-cat {
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+  .doc-item-actions {
+    display: flex;
+    gap: 2px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .doc-item:hover .doc-item-actions { opacity: 1; }
+  .doc-item-btn {
+    width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+    border: none; border-radius: 4px;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 11px;
+  }
+  .doc-item-btn:hover { background: var(--card); color: var(--text); }
+  .doc-item-btn.del:hover { color: var(--red); background: var(--red-dim); }
+
+  /* BOX-LINKED DOCS */
+  .doc-item.box-linked { border-left: 2px solid #0061d5; }
+  .doc-item .box-badge {
+    font-size: 8px;
+    background: #0061d5;
+    color: #fff;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    flex-shrink: 0;
+  }
+  .box-sync-banner {
+    background: linear-gradient(135deg, #0061d5 0%, #004bb5 100%);
+    color: #fff;
+    padding: 8px 16px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .box-sync-banner:hover { opacity: 0.9; }
+  .box-sync-banner .sync-count { font-weight: 700; }
+  .docs-add-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px;
+    margin-top: 4px;
+    border-radius: 6px;
+    border: 1px dashed var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+    width: 100%;
+    font-family: inherit;
+  }
+  .docs-add-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+  /* DOCUMENT UPLOAD MODAL */
+  .doc-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 250;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .doc-modal-overlay.open { opacity: 1; pointer-events: all; }
+  .doc-modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    width: 400px;
+    max-width: 90vw;
+    transform: translateY(10px);
+    transition: transform 0.2s;
+  }
+  .doc-modal-overlay.open .doc-modal { transform: translateY(0); }
+  .doc-modal h3 {
+    font-size: 16px;
+    margin-bottom: 16px;
+    font-weight: 700;
+  }
+  .doc-drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 14px;
+  }
+  .doc-drop-zone:hover, .doc-drop-zone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-glow);
+    color: var(--accent);
+  }
+  .doc-drop-zone .drop-icon { font-size: 28px; display: block; margin-bottom: 6px; }
+  .doc-drop-zone .drop-hint { font-size: 11px; margin-top: 4px; }
+  .doc-file-preview {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--card);
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  .doc-file-preview.visible { display: flex; }
+  .doc-file-preview .file-icon { font-size: 20px; }
+  .doc-file-preview .file-info { flex: 1; min-width: 0; }
+  .doc-file-preview .file-name {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .doc-file-preview .file-size { font-size: 11px; color: var(--text-dim); }
+  .doc-file-preview .file-remove {
+    background: none; border: none;
+    color: var(--text-dim); cursor: pointer;
+    font-size: 16px;
+  }
+  .doc-file-preview .file-remove:hover { color: var(--red); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 20px 10px;
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 13px;
+    z-index: 300;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* AUTOMATIONS */
+  .auto-modal { width: 640px; }
+  .stage-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .stage-nav button {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: inherit;
+  }
+  .stage-nav button.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .stage-nav button .count {
+    margin-left: 6px;
+    opacity: 0.75;
+    font-size: 11px;
+  }
+  .automation-row {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    background: var(--card);
+  }
+  .automation-row-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .automation-row-header select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: inherit;
+    font-weight: 600;
+  }
+  .automation-row input,
+  .automation-row textarea {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 6px;
+  }
+  .automation-row textarea { resize: vertical; min-height: 55px; }
+  .automation-row label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    display: block;
+    margin-bottom: 3px;
+    margin-top: 6px;
+  }
+  .automation-row .row-2 {
+    display: flex;
+    gap: 8px;
+  }
+  .automation-row .row-2 > div { flex: 1; }
+  .automation-row .btn-remove {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 11px;
+  }
+  .automation-row .btn-remove:hover { color: var(--red); border-color: var(--red); }
+  .automation-add-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .automation-add-row button {
+    flex: 1;
+    padding: 10px;
+    background: var(--card);
+    border: 1px dashed var(--border);
+    color: var(--text-dim);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+  }
+  .automation-add-row button:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-glow); }
+  .automation-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    padding: 8px 12px;
+    background: var(--card);
+    border-radius: 6px;
+    margin-bottom: 12px;
+  }
+  .automation-hint code {
+    background: var(--surface);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 10px;
+    color: var(--accent);
+  }
+  .auto-empty {
+    text-align: center;
+    padding: 30px 10px;
+    color: var(--text-dim);
+    font-size: 13px;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+  }
+
+  /* TRIGGER PANEL */
+  .trigger-panel {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 380px;
+    max-height: 70vh;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+    z-index: 400;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(20px);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s;
+  }
+  .trigger-panel.open { transform: translateY(0); opacity: 1; pointer-events: all; }
+  .trigger-panel-header {
+    padding: 14px 16px;
+    background: var(--accent-glow);
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .trigger-panel-header .close-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 4px;
+  }
+  .trigger-panel-body {
+    padding: 8px 16px 16px;
+    overflow-y: auto;
+  }
+  .trigger-item {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .trigger-item:last-child { border-bottom: none; }
+  .trigger-type {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .trigger-type.email { background: var(--yellow-dim); color: var(--yellow); }
+  .trigger-type.calendar { background: var(--blue-dim); color: var(--blue); }
+  .trigger-type.toast { background: var(--green-dim); color: var(--green); }
+  .trigger-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    margin-top: 6px;
+  }
+  .trigger-meta {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 3px;
+  }
+  .trigger-action-btn {
+    margin-top: 8px;
+    padding: 7px 12px;
+    font-size: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    font-family: inherit;
+    font-weight: 500;
+  }
+  .trigger-action-btn:hover {
+    background: var(--accent-glow);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .trigger-type.docx     { background: var(--accent-glow); color: var(--accent); }
+  .trigger-type.drive    { background: var(--orange-dim); color: var(--orange); }
+  .trigger-type.cancel   { background: var(--red-dim);    color: var(--red); }
+  .trigger-type.meeting  { background: var(--blue-dim);   color: var(--blue); }
+  .trigger-type.note     { background: var(--green-dim);  color: var(--green); }
+  .trigger-type.populate { background: var(--accent-glow); color: var(--accent); }
+  .trigger-type.gdrive   { background: var(--orange-dim); color: var(--orange); }
+
+  /* Drive setup pane inside Automations modal */
+  .drive-setup {
+    margin-top: 16px;
+    padding: 12px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .drive-setup h3 {
+    margin: 0 0 8px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .drive-setup .row { display:flex; gap:10px; align-items:center; margin-top:6px; }
+  .drive-setup .row input { flex:1; padding:7px 9px; font-size:12px; background:var(--card); border:1px solid var(--border); color:var(--text); border-radius:5px; font-family:inherit; }
+  .drive-setup .status { font-size:11px; color:var(--text-dim); margin-top:6px; }
+  .drive-setup .status.connected { color: var(--green); }
+  .drive-setup .status.error { color: var(--red); }
+
+  /* Fill-template modal (slightly wider than default) */
+  #fillTemplateModal { max-width: 720px; }
+  .fill-field { margin-bottom: 12px; }
+  .fill-field label { display:block; font-size:11px; color:var(--text-dim); margin-bottom:4px; font-weight:600; text-transform:uppercase; letter-spacing:0.4px; }
+  .fill-field input, .fill-field textarea {
+    width: 100%; padding: 8px 10px; font-size: 13px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); border-radius: 6px; font-family: inherit;
+  }
+  .fill-field textarea { min-height: 80px; resize: vertical; }
+  .fill-deal-info {
+    padding: 8px 12px; background: var(--bg); border-radius: 6px;
+    font-size: 12px; color: var(--text-dim); margin-bottom: 14px;
+    border-left: 3px solid var(--accent);
+  }
+</style>
+<!-- docx.js for from-scratch Word generation (legacy create_docx action) -->
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
+<!-- pizzip + docxtemplater for filling existing .docx templates (populate_docx action) -->
+<script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.50.0/build/docxtemplater.js"></script>
+<!-- Google Identity Services for Drive OAuth (create_drive_folder action) -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+<div class="header">
+  <h1>Real Estate Deal Tracker</h1>
+  <div class="header-stats">
+    <div class="stat">
+      <span class="stat-label">Active Deals</span>
+      <span class="stat-value" id="totalDeals">0</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Pipeline Revenue</span>
+      <span class="stat-value" id="totalRevenue" style="color:var(--green)">$0</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Under Contract Revenue (3%)</span>
+      <span class="stat-value" id="underContractRevenue" style="color:var(--blue)">$0</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn" onclick="openAutomationsModal()">Automations</button>
+    <button class="btn" onclick="exportData()">Export JSON</button>
+    <button class="btn" onclick="document.getElementById('importFile').click()">Import</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    <button class="btn btn-primary" onclick="openModal()">+ New Deal</button>
+  </div>
+</div>
+
+<div class="board" id="board"></div>
+
+<!-- AUTOMATIONS MODAL -->
+<div class="modal-overlay" id="autoModalOverlay" onclick="if(event.target===this)closeAutomationsModal()">
+  <div class="modal auto-modal">
+    <h2>Stage Automations</h2>
+    <div class="automation-hint">
+      Configure what happens automatically when a deal moves into a column. Toasts and notes fire instantly; everything else queues a button in the side panel. Tokens you can use in any field:
+      <code>{address}</code> <code>{price}</code> <code>{revenue}</code> <code>{close_date}</code> <code>{offer_date}</code> <code>{notes}</code> <code>{stage}</code>
+      <br><br>
+      <b>Fill Word Template</b> uses your embedded .docx template (currently: Listing Agreement). On trigger, you'll get a fill-in form pre-populated from the deal — last entered values persist per deal so re-generating remembers what you typed.
+      <br>
+      <b>Create Google Drive Folder</b> requires the Drive Setup pane below — paste a Client ID and click Connect once.
+      <br>
+      <b>Cancel Calendar Event</b> matches a previously-imported event by title + deal ID — title must match what the Calendar Event / Schedule Meeting rule used.
+    </div>
+    <div class="stage-nav" id="autoStageNav"></div>
+    <div id="autoRules"></div>
+    <div class="automation-add-row">
+      <button onclick="addAutomation('toast')">+ Toast</button>
+      <button onclick="addAutomation('email')">+ Email Draft</button>
+      <button onclick="addAutomation('calendar')">+ Calendar Event</button>
+      <button onclick="addAutomation('schedule_meeting')">+ Schedule Meeting</button>
+      <button onclick="addAutomation('cancel_calendar')">+ Cancel Calendar Event</button>
+      <button onclick="addAutomation('populate_docx')">+ Fill Word Template</button>
+      <button onclick="addAutomation('create_docx')">+ Create Word Doc (blank)</button>
+      <button onclick="addAutomation('create_drive_folder')">+ Create Google Drive Folder</button>
+      <button onclick="addAutomation('drive_upload')">+ Open Google Drive</button>
+      <button onclick="addAutomation('add_note')">+ Add Note to Deal</button>
+    </div>
+
+    <div class="drive-setup">
+      <h3>Google Drive Setup (for "Create Folder" automation)</h3>
+      <div style="font-size:11px;color:var(--text-dim);line-height:1.5;">
+        Paste your Google OAuth Client ID below, then click Connect. One-time setup: create a project at <code>console.cloud.google.com</code>, enable the Drive API, create an OAuth 2.0 Client ID for "Web application", and add this exact URL to Authorized JavaScript origins: <code id="driveOriginCode" style="user-select:all"></code>.
+      </div>
+      <div class="row">
+        <input type="text" id="driveClientIdInput" placeholder="123456789-xxxxxxxxxxxx.apps.googleusercontent.com">
+        <button class="btn" onclick="saveDriveClientId()">Save</button>
+        <button class="btn btn-primary" onclick="connectGoogleDrive()">Connect</button>
+        <button class="btn" onclick="disconnectGoogleDrive()">Disconnect</button>
+      </div>
+      <div class="status" id="driveStatus">Not connected.</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" onclick="resetAutomationsToDefaults()">Reset to Defaults</button>
+      <button class="btn btn-primary" onclick="closeAutomationsModal()">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- FILL TEMPLATE MODAL (for populate_docx) -->
+<div class="modal-overlay" id="fillTemplateOverlay" onclick="if(event.target===this)closeFillTemplateModal()">
+  <div class="modal" id="fillTemplateModal">
+    <h2 id="fillTemplateTitle">Fill Template Fields</h2>
+    <div class="fill-deal-info" id="fillTemplateDealInfo"></div>
+    <div id="fillTemplateBody"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeFillTemplateModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="generatePopulatedDocx()">Generate &amp; Download</button>
+    </div>
+  </div>
+</div>
+
+<!-- TRIGGER REVIEW PANEL -->
+<div class="trigger-panel" id="triggerPanel">
+  <div class="trigger-panel-header">
+    <span id="triggerPanelTitle">Automations</span>
+    <button class="close-btn" onclick="closeTriggerPanel()">&times;</button>
+  </div>
+  <div class="trigger-panel-body" id="triggerPanelBody"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h2 id="modalTitle">New Deal</h2>
+    <input type="hidden" id="editId">
+    <div class="form-group">
+      <label>Property Address</label>
+      <input type="text" id="fAddress" placeholder="123 Main St, City, ST">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Purchase Price</label>
+        <input type="text" id="fPrice" placeholder="$350,000" oninput="formatCurrency(this)">
+      </div>
+      <div class="form-group">
+        <label>Expected Revenue</label>
+        <input type="text" id="fRevenue" placeholder="$45,000" oninput="formatCurrency(this)">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Due Diligence Date</label>
+        <input type="date" id="fOfferDate">
+      </div>
+      <div class="form-group">
+        <label>Close Date</label>
+        <input type="date" id="fCloseDate">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Stage</label>
+      <select id="fStage"></select>
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea id="fNotes" rows="2" placeholder="Optional notes..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDeal()">Save Deal</button>
+    </div>
+  </div>
+</div>
+
+<!-- DOCUMENT UPLOAD MODAL -->
+<div class="doc-modal-overlay" id="docModalOverlay" onclick="if(event.target===this)closeDocModal()">
+  <div class="doc-modal">
+    <h3>Upload Document</h3>
+    <input type="hidden" id="docDealId">
+    <div class="doc-drop-zone" id="docDropZone" onclick="document.getElementById('docFileInput').click()">
+      <span class="drop-icon">&#128206;</span>
+      Drop file here or click to browse
+      <div class="drop-hint">PDF, Images, Word, Excel, etc.</div>
+    </div>
+    <input type="file" id="docFileInput" style="display:none" onchange="handleDocFileSelect(event)">
+    <div class="doc-file-preview" id="docFilePreview">
+      <span class="file-icon">&#128196;</span>
+      <div class="file-info">
+        <div class="file-name" id="docFileName"></div>
+        <div class="file-size" id="docFileSize"></div>
+      </div>
+      <button class="file-remove" onclick="clearDocFile()">&times;</button>
+    </div>
+    <div class="form-group">
+      <label>Category</label>
+      <select id="docCategory">
+        <option value="Contract">Contract</option>
+        <option value="Inspection">Inspection</option>
+        <option value="Appraisal">Appraisal</option>
+        <option value="Title">Title</option>
+        <option value="Insurance">Insurance</option>
+        <option value="Survey">Survey</option>
+        <option value="Financial">Financial</option>
+        <option value="Permit">Permit</option>
+        <option value="Photo">Photo</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Display Name (optional)</label>
+      <input type="text" id="docDisplayName" placeholder="Auto-uses filename if blank">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeDocModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDocument()">Upload</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STAGES = [
+  { id: 'proposals_todo', label: 'Proposals to Do', color: '#94a3b8' },
+  { id: 'proposal',       label: 'Proposal',        color: '#a78bfa' },
+  { id: 'listing',        label: 'Listing',          color: '#60a5fa' },
+  { id: 'loi',            label: 'LOI',              color: '#38bdf8' },
+  { id: 'due_diligence',  label: 'Due Diligence',    color: '#fbbf24' },
+  { id: 'rezoning',       label: 'Rezoning',         color: '#fb923c' },
+  { id: 'permitting',     label: 'Permitting',       color: '#f472b6' },
+  { id: 'closing',        label: 'Closing',          color: '#c084fc' },
+  { id: 'sold',           label: 'Sold',             color: '#34d399' },
+  { id: 'dead_deals',     label: 'Dead Deals',       color: '#ef4444' }
+];
+
+const DOC_CATEGORIES = [
+  'Contract','Inspection','Appraisal','Title','Insurance','Survey','Financial','Permit','Photo','Other'
+];
+
+const CAT_ICONS = {
+  Contract: '&#128221;', Inspection: '&#128269;', Appraisal: '&#128200;',
+  Title: '&#128220;', Insurance: '&#128737;', Survey: '&#127759;',
+  Financial: '&#128176;', Permit: '&#128196;', Photo: '&#128247;', Other: '&#128206;'
+};
+
+let deals = JSON.parse(localStorage.getItem('re_deals') || '[]');
+// Ensure every deal has a documents array + templateData object (for populate_docx persistence)
+deals.forEach(d => {
+  if (!d.documents) d.documents = [];
+  if (!d.templateData) d.templateData = {};
+});
+
+// ============================================================
+// EMBEDDED WORD TEMPLATES (for populate_docx action)
+// Templates use docxtemplater with {{double-brace}} placeholders.
+// Each placeholder declares how to pre-fill the field on first use:
+//   from: 'persisted'      -> blank, but the user's last entry persists per deal
+//        'price'           -> formatted purchase price
+//        'address_first'   -> first comma-separated chunk of deal.address
+//        'address_city'    -> middle chunk
+//        'address_state'   -> "FL" by default (parsed from address if present)
+//        'address_zip'     -> trailing 5-digit zip parsed from address
+//        'fl_default'      -> literal 'FL'
+// ============================================================
+const EMBEDDED_TEMPLATES = {
+  listing_agreement: {
+    name: 'Listing Agreement (Eshenbaugh Right of Sale 6%)',
+    placeholders: [
+      { key: 'seller_entity',       label: 'Seller Entity (LLC, Trust, or Individual)', from: 'persisted' },
+      { key: 'seller_contact_name', label: 'Seller Contact Name',                       from: 'persisted' },
+      { key: 'seller_address',      label: 'Seller Mailing Address (street)',           from: 'address_first' },
+      { key: 'property_city',       label: 'Property City',                             from: 'address_city' },
+      { key: 'property_state',      label: 'Property State',                            from: 'address_state' },
+      { key: 'zip_code',            label: 'ZIP Code',                                  from: 'address_zip' },
+      { key: 'seller_phone',        label: 'Seller Phone',                              from: 'persisted' },
+      { key: 'seller_email',        label: 'Seller Email',                              from: 'persisted' },
+      { key: 'list_price_numeric',  label: 'List Price',                                from: 'price' },
+      { key: 'legal_description',   label: 'Legal Description (or "See attached survey")', from: 'persisted', multiline: true }
+    ],
+    base64: 'UEsDBBQABgAIAAAAIQB6ITA6gQEAAC0HAAATAAgCW0NvbnRlbnRfVHlwZXNdLnhtbCCiBAIooAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC0lctuwjAQRfeV+g+Rt1Vi6KKqKgKLPpYtUukHmHgCVv2SPbz+vhMCUVUBQYVsIjkz997jsWQPRmujkyWEqJzNWT/rsQRs4aSys5x9Td7SR5ZEFFYK7SzkbAORjYa3N4PJxkNMSG1jzuaI/onzWMzBiJg5D5YqpQtGIC3DjHtRfIsZ8Pte74EXziJYTLHyYMPBC5RioTF5XdPvmiSAjix5rhurrJwJ77UqBFKdL638k5LuEjJSbnviXPl4Rw2MH0yoKscDdroPGk1QEpKxCPguDHXxlQuSS1csDCmz0zYHOF1ZqgIafeXmgysgRpq50VlTMULZPf9RDrswUwikvD5IY90KEXGjIV6foPZtjwdEEnQBsHNuRVjB9LMzil/mrSClc2gddnEajXUrBFjZEcPe+aw5QOh3MwUIZ+RTnphq6IJgZ90KgXQdQ/29fBJbm1OR1DkOzke63sM/tr2/vyt1Shv2EFCdPukmkawv3h9UT4MEeSCbbx+74Q8AAAD//wMAUEsDBBQABgAIAAAAIQAekRq37wAAAE4CAAALAAgCX3JlbHMvLnJlbHMgogQCKKAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAArJLBasMwDEDvg/2D0b1R2sEYo04vY9DbGNkHCFtJTBPb2GrX/v082NgCXelhR8vS05PQenOcRnXglF3wGpZVDYq9Cdb5XsNb+7x4AJWFvKUxeNZw4gyb5vZm/cojSSnKg4tZFYrPGgaR+IiYzcAT5SpE9uWnC2kiKc/UYySzo55xVdf3mH4zoJkx1dZqSFt7B6o9Rb6GHbrOGX4KZj+xlzMtkI/C3rJdxFTqk7gyjWop9SwabDAvJZyRYqwKGvC80ep6o7+nxYmFLAmhCYkv+3xmXBJa/ueK5hk/Nu8hWbRf4W8bnF1B8wEAAP//AwBQSwMEFAAGAAgAAAAhAPzNre2rNAAAK2IBABEAAAB3b3JkL2RvY3VtZW50LnhtbOx97Y7jyJHg/wXuHYgCDq4CaqpEUiSlnp3epSTK09heT6O793bv1yBFpkrppkiZpOpjDAN+jQXuAP+79/Cj+EkuIjL5KUqiqtQ9djc9cLUkMiO/4jsjIv/5Xx7XoXbPk1TE0Q8X+s3gQuORHwciuvvh4j8+zr8bXWhpxqKAhXHEf7h44unFv7z+H//0zw+vgtjfrnmUaQAiSl89bPwfLlZZtnl1e5v6K75m6c1a+Emcxsvsxo/Xt/FyKXx++xAnwa0x0Af0aZPEPk9T6G/KonuWXihw/mM3aEHCHqAxAhze+iuWZPyxhKGfDMS6Hd+OdgEZzwAEMzT0XVDmyaDsWxzVDqDhswDBqHYgWc+D1DI5+3mQjF1IzvMgmbuQRs+DtINO610Ejzc8gofLOFmzDL4md7drlnzabr4DwBuWiYUIRfYEMAd2DoaJ6NMzRgStCghrMzgZgnO7jgMemkEOJf7hYptEr1T774r2OPRXsr36p2jBw27dQnfjW/6YhWmWt026rJ1sPlOMhVbtNuEhrGMcpSuxKbjD+rnQ4OEqB3J/aAHu12H+3sNG70hq+1jbTG5DCbDL8NXerUM58sMQ9UGH3UQQRYsuQ6j3mY9kDRhcdvyspaksrt6R+eQAjB0Ats87CoscxkjBuPVL6kY4oiNZ5XDkriAcUS6s3pEHNgdTARBsTwJhmPk48B9sXoGVBlmwOg1cvke32JZlbMXSgmgkxGVHRpBDHFYgSgQLY7/gZwiTn7ZoVgHwaV3Zw83dywj1t0m83ZTQxMugvSlZ9gMqTyfAUgRfZULpywbzYcU2wMnX/qs3d1GcsEUIIwLy1YACNdoB/AuIjP/QR/5IvyP+qA/LED8EWw1Z4sVrUAIXcfCE/27gwfDVhiXsDdAQ7I87GXigO+KvIEIz/NXxnOFwMAQV8+EVKJzBe3hxMBxZljsrfprxJduGGT4ZjIej2Zh62bxL8J+MLVL1L7x/zwAJQ77MsPEmhuUZmsbF7aEXRvbw8Au6MbYPvzEc2c7hNyzD2H0jEXer8pWxPqJXbss5/d7PX/VBWPFEQkjkxBf0ZTFNZRv69bZYFvln/5vQyWvvw4/e7ybuf/z2R+2t+7uZNv3p39+5v/vfNAL5JgGp7oxrOrZt0/ofAX7dBHO8DWL1q3TDfEDCTcJTntzzi9fa27fTGiycZAt6zYe6NTeb6KX+92z02nzInkKeb8OPnKEVpBdb2UQ9P+QsKbbUMQY7m15/QwfkP4JbZ8PfArEaWAKI8OiH21Tcc+09oqQWL7UPDGb9VqQZTFdz7xLOUV/qsA/W2PPGM2/4on1QTyr78G2Q+SIGTVQ+pHm3L7FpGFPDMMb1JbatoevZ0/mZUH0CTPwjgH4Bqp+2QfpgMGosDPICxL+HV6FAWWlIOYFf3m9RVLFtFlfXK8doJjnMHo7ycSVSrTPOa5cXxeeLKw2aEi/mgSaiLNb2cct3SYNfZq8XPHvgPDobYzzEqMfmcDKV4vgIo/7jHxtwQD2Il16C4LKnDXSZbngYfsjA7lUC6HkdpQCFJz/D6oH126lPLwpe1OOf/tR9d/as8eXFBxo27DyLgi+ydd1l7B4B/vlEr/oD0l1j2jyMExEwLRRrkQE5hIJJz4ZGfo7oCRZvksSfcPFuamDa2ZoNzNNyHKvO1l4sOf6B2drDKxEF+AQAyq7gy4pFd+SJVV3nvK99UXXXMvWRMXnRon4GrTtflgNvHFeNPpM87rDoh4R2QSR6Hevz30k4tdHmNoeIplnIFcyS2hsSC4TPe07E2lDMigG80jTJvbQVCKzFk5bwjIko1SRZaixVz3+TamkMRAIsTuNFN+wOxd+DyFZatuLyDVo87Drid3EmWMblMxSdIELxcwESmPqGJ8AP4kSDNYIOs4RFKfPJdQdcIvJ5EiEltDeD4QU89ROxAO6y4GH80IWNDAYzYz61GtrRr6+AfsUY374R5mQ+1m2vsRGGORpPxvqJBr968q4h//u96c6NjPNyoxlR5gZJmXTnnHrfKeo9wpGqdH6J5H+RN5Q6dkn4wAWWcQjEn77qQP3WbD6YWnpD3um2qdsT3T4N6XoM21EyaliDm/GW37FQqyBDfZNOQamzqMpHsPYD52D5rcRCZJrbAZ2c0dR2piZyq159+rIMa5cxLcNgumKIAOrTRzIVFxxg0+oulzOWMfwUsXWh8k9X3P+kXHY8Qh93QJ99Fvo/Rd4joIJ6Uy2Yjw0m8SN+TsUv3AV1nB4Eck/z1wnmbfX923IM+FGOspzFIo4/4VEw2dIABY+WSBDicOsDpfdBVcsStFb2kMb8p/f/Pv3Rm/7b5Kf/IjopGnRbuZQjnmcFlRx7n0t7vDkdjzZcTqYcfJNHSI4uBQbLMgarFtRF0h4S1MfO0LaR2Hp97suQ4B7RajrD2Vz3GhthDqe2PaA+9m2E9Lbotj02yg07rOSplysbVpuTRWRTzslSC707p4L5J/M4ylJ4zFJfiB8u3E0WpwTFjdLiO7VIf5niiwTHILdxLkOaTOq1WUfh/cyrm3z6yJM1qlPtHvccejs7AN2q7e3m9H1AGTcRLFTMLg5jJHQ5WR3/O7YINNC6DxVdp2mL7zRdsTBEfxB888FCjMjUC9BshFnyR+5viSGAbYoPQpZmGuAbKIXqGUAD/ox2qQTFHzci4ZppWwDlKcVWCWfLjCc3Go2p2fcC7Fjg32uWCWD4IQLOgI+BYrmEeVOnPLoDExetV7FGc5Zl9HuukKI6uglhsQNtCw3BbNaWWwkJhwg/gyULlq2fEUgyhXHAm23ir1jK//qXNJZQ0Se2jeQUAjn+hGPkBE1Trk2GGAA6rzKmyyWCH9KtvzrSWTnrDJRm6OWyFYNeixt+c112iFNk25QHV1qwTXKTXK0HP9YntoY1hWY32hs57uMtfAYYgSPEbYAxiAiwIqiMiVagZUfLLcdp1raTwTgSEQca/8MWRE6G6861aLtewMsAr774N3/9y1//QkhTACk75m2YBHvEgkDQfijge4ZasV8WMRAIDi5SyIdxlXIW8bKLBBxa7sCeeNNeAv7KEhC4zlgHi+NFG9FbA89yXwzPK2jfJcKXPAlFbtrOJEGifmwIAqD6BcquJZ0AFsxNCTbpqCD2iVDJ8RlJtq0coPQz832+ydASQXjSIdLFuaEbnulY7jNiHKQGNhyZplF63nrucCJSFviDSLcv9mYP65gYsMJ6w4oxpoY1m5oH/VLHtq7nJ7tb12Gb6tyi7c2cuyBZXrKrA7r1kdbt6jpxoFcH3VuWoxtTubUvPqevwQpBUf95gwP4GZQjUJn8TrDbz+NrkBtH7u3EYBjz2dyeDOvEAJzNcmzXPUQMFbx3YLfH0vfX4/1pXjXC6EUrRjcEanUrarEs+6XmPuP0EKLXQE9ZuirlYgd0GpieZxjTs6hl6gn5IHoMe6Hftn27bH0ycud0AtibM19mb/bQjWUMPG/YdOj15szn24icSF5bNx24L/3pZM5M4/WGRyklRbUCrsSCMHRSkCWDcVrUilciQkDS+2Ip8pALbbtRxk3s+9skkX68JXkzlKOktHr4PUcnY9WF1Ooe6XSSO7GNmTF+GXb2bOLlbMIZm/bMc18Wl9c13PhNFGCc7T65glizRxcvX5C4fK3w/Vr53uKIazxMOcYdACIDBbDCH5loDysghzBO4WeF7oWvEpE9DAmKtomT3BlbdRF/3wGfh+PByJ64GJ/dc9tn4DONs4rQ5cDPpfbi74pJkv9aLLYZIgR9vedPKXE9QeHfaZZ77Av3EHBURqcXEU8wM/Va+30ML2vIFAHhCBGlG2ixBTbOUwolF93QxzZ1xxsPz02FPfqchj7+EfR5k4dCobOwgQ1+nAD/IBm9HxfIJ8miGpaVEEu0DBAeIiV+wiMUDK1cchDQ8B3ahIJv6cyoEpl5CrsyHGvqgZXe49uvim/BEXxr+qf5o489Kt+0xLA80E7iSbWBOpUqcI0OpQB50NFd4lPJAGU4HoKA1zESRimCd/E9TyLU7FioyfjeLjhmmobuzhy9x7FfFcd4N5EYcobqUf1ovGQ0NYMg4Xcg+u6+B9Tpggdgh7qDCeqrx/DAHtk26VA9HpwHDzDk4j0efgOhv2N3fJJw9ikfTY4hy8MY0u7yU2jTaLnjWb5L2LrqtJZdUo5dSil2XQCUnukDA0KxGssAtDz2o6rkVxH7pjnfAzgoD2jUj4e67yJ1vYEz8ryGkTCYePpoMO4aM18ZSk8Jz+CI7dt3eXfVGl+1wydzWwG0ufJkuExqQfWOzn9RP1yDPXkHVIciNoozYp3ESRuGJsCETeZSecRfJFQMrBIpxZMUMSoY1roNMZYm7zuLUSwXkNYLDLWpA4cBYzgOja4YE0XsMAHjlQFRaB9jjE8HPHbMgWm6Zh+0+Uw8PpvzxprNZpY9wvWtbITtzKf62ELFq3IIY+nm/JCKpZ7Q2Yh6ubI330qeZY3sW+WD6TgjqzzGVLnGhjXyTCkfSGsvnK9IibAWEXpcnwpHLAwo2AI/SOJ1bv9lcf60IPYP4lF7xxMsD6Jd2v/zascl28XTOpgPvaE+7aJ+9Ym3XRNvhyNzZs2ccyfefpNUhhh81OuLNFWocxTbIIUX0BTTFtsnJKosl2FdrFPHMkeGNT137s9Xs4N7da39e3jM+Yp7CEPe7ujjpf9BRYqXLPHzuVwH9mBmDpweAc6HAMfcpzsI8AwHaoEqda9o7q6nM0p5oPkQPd9P2+nIB7DHm5Dd9mIEUk+k8lWGy/Q41clFWsepnKmgsfWwEv5KsZO//fm/ywTmmje1i81j6N5wNp6/zObpd/vIbh9xVu6r+LRPruxzczc66ei1YshLCtd4FxjdHFct/vUuGGlNJmN7Zje8Saanu/rMrXuT9vtV6096jNzByCPO0d4tVD3EHrnudHKW2iw1hPyavBE5pu2haVfXDXs6fdES9nZlI1joN3i0XvHHFGSDPhiJ8E+Ur1OakDdFQF3xMjDsDVIkvgiWCbQhomWbTSh8ao6n8cAC2CNPOzHw+cAdjgbnrmX0bXtmjJHjWiPXrC+qYU302WBaqF49BXWloDd1uwooRNFF5QwPZBodHzf1rzxIT9EQUoxyce7zbEqplVCOLdCmzMjGBxJ+JfRURCITmAWsQlCRFCkVT76JVK06vwzhSxgnwVU7LZP0bSFiZAEyJXtX3u54dCmOtpbOXY66zG9fKK/VUixBK9ioBTjWtuVt2hKWhEJmPosrit/dgDgvjukLJVj5VDIeMWgOkxXwOi1xnrmPqueN9mEVb0OMTnrKd5NOU1OZh62S4ZWZvdxKBwwpJU23Ne7cx4e43GADN7imlshzWhqE0jOKbHT1jOwzACDSjoVERq5jOvrLJOdXxUwP80nTmE9H02Y9TtuZ2sPRpF5meODpJqVFf+P27OdhnTtRC20xfadz0rrxILmO6kD2d4Ppz0Blqvc2LkcsOGc3qEGFPGsUrajCU8UhWgg450ETdNQrrrFvQvie4nVoj2AyY1lnQbl42g8C8BEdBVwDA0tlLNPu7PK3m8dusB7yA/mJ9i1Hu7ZYFTf7ZcweZbELdwOL3jJ1+2WHeHU6JmpVicffOrUetGote2h6g4ZCOTQm3mQ2r5+xn+T4s2eOOXN7RrnPLaa4p58nabTyxTzmNX9WclO00HI2UeekdSpvsQqJQ8Rbin8tgGNeCecBJglUtLmcO6FbB1dFExlf57pOzhzSjGVKx9Ias6q+RpOs1NCtVJkRWGZigRh5l7DNKtUuF1fX2qWPf4IrOsa45FeSSV4rp3cQA3uJ4iz3WCrNrcZs1J8DUYKvgdlRyZtYBZsX61Dk8O6XTRUGqSRIzlORlSq22xxQjaDmgzHdhCB/UsUS5I8HUOdgNnK1+VHit3R34o28PnjirMETE90YDExcq38cJ9f472jR2+vjNdnra3uHtppIn/+RzY4W1YkzLjnTO6rD1Qq9koq63CYZnq3mKakVDbhV6yP29V3J9Up+Abry8ppqlQMXQ9Pyx20U4KHOB1Kun8DEdAZXsuaarB1GijdWA6s5vdvzVa+l8x1UcnyT1HM8aabS6A+reC1VVzlOkCdlcfTgWgtEAmsSkiCCPVLfZC5GXLYu5BW2X3BO/HwtMhQeoMTKt9vGXCs7dikTOOQMsaQyZvPitSX7cxurnX8vE4xAuqRycqUK3CoqSdThoUKypwMEKD0IKeUrZSLa4keYDgqdNQogtVa0iUWx+VxwSNGEJIC115QUT4qD2d3zvBg/06y/p1N94YsNwyy+6nwIViNSpBYCcCi4oFq0vly4Ds6u6hAwM2KPlbd3sSvNQU/4T4nr6PpBbLnULYXeqtfuuF3zzkisI2UlJZm+UctZkefQ+4/xAxBWIkmODBl4hcJxgFDyHZAEjQhd4jLOE6tnldBwJR4YLoMfbrEIX4y7swZkWQHVYIFZTgiQcDz9upY+vLyL3wACYa3fCDQO0mWoSl8JCOeNM+liQg2m7kDXJ/0FJB0dRGCdDPVnlSPrHelVeeicVwoXJ1qzbSYwzR2G5G6zVZzs3rtUSuRcIS+KQ6zZJw7CKxR0CwgCyfl3oPHlEkhRvYb0KW0eIGdF05WLAMjvwj7lHLMsFpHfA1LxjDA5zF9Umlku+WMwVbQ07hLLbLjD+XSovyzLvlfHmzaOYY5t7x9LHf87dvsejWV+E+Xys6FrMZCh6w0J2niBd/mUTlcRyUt05bHJHUuwHq8msi6BitbM1j1vcu5KQF/hjYLHY5jdAPSiTOxoysWtSwHoXcD1gnuRopu3y/7ouj6YOc0a+PZ06hrz0fNvNekjkU+MI3yHZcDRRQ+7msjLryreuFTcRYUF1IDeMYCwsCe6NFexg+0oM/SMoenNepL+coHG8y0Yhumqxon32Iu5pZRwFmqc3L/aQrKHhP8BTGSyeFK0bJDt49tpigaZHyMARo9lAzScCPaCU7UQVcpB2XylwVscRNVwtmm+1YzaLpJjPpq6rtGj2ReLcH79ToWV7aICVbGqOT3I0dF1v+kMUoBaj9xO+NCcjnYT7nOxkb6A0tVfcdVXchS/R3TtgDamYY/HzvDclT/6MOT9aPNvnG8KOwskGJ26l4pisecLjl9B4NwL9KHUU1LJdSNNtprfrsLmEDUrGHfTRb1xZlN7MnlZraGv2Gg7ig3ty+p4+tQbO2ZPZC8kstejOhbXaKv2U9db6JSP5KdFKO4kCbV20Fa1s4sXxLTN4cycTnqCOitBGaY786xOdYp6guomtY55QqZKyeFSc1GiCNSaBcb5krxZYCDGebVaW7f08XBw7lqdfer3/o1+z/FQSKzXPEDDOiQTKdc8whC2/A9bkaA/W4ZyUznXRzTNVXjd3rqc3Rws7njuvVAD6Te8uuHHUr2ncRRsgTxxc2u6ZLZK4u1dTuvXdA04nZpLbTQ/GQZb5ROqtAVLQKMbD/1kud6meop9wdPiNL6A1CmRWx/PTMc7SyJ3jx6EHsecKW9oP/PdVekbS4pMWGPAgaDL/BjYIz5ZwEjx920pvhjtxuksnw6OJQiWYPQtCwTGZSzQ9qGIW5luqf4Ry8L0AY7ykAjVD8tU5QAe0rE4tsAjKpFSDES1m4KFdUIyx7HsMV0G1CPZr5gs/iYK+DrC3UczdxWH8IclawoYV/hAHg+K1sYzGeA2AVuzO4pxCZlY4794m6KUVaSSXOPRTZxE/AnU/iWX4TBpJkNhZKgJSDMeYaM1Czjo+wxv85VRQ1R4n7hf23wOBWfmErSWmF4e0i6ZCLcJZSsW+Ps8ItvXg4gY3htAN37SVPLzKtUf9o6RowXRyHrte6AlnPYpyiRjv84PkakRdkXfbjpQm+NZhj5ysExXbyKd0UTyRvp82Kxyb49Gjj6f0ylpf1RcXdXnBb4XRcY/RfFDrhHnMgcF1A71nlU+7j5pRHhzQQALliIDy3bF4nFJm+dDdRe1zbxs8XnZOWUJnMLQy5lX+XrJp3FvmpxPdtLCq/ctaiv/JCgn82NMSVgWa5r3jCF9JcdWDzH4FMutlVE8lQieHVzIfwnKCVCUrYrsw2ul8zjIBEfxEaOHShQvNplyUgvw5TLgaUZlUhhW2Qr6WhMFPfmrmCaXhxxdEyXgkJ9LXDIYEfD5WltsM8LgUKwF2iJZLG87liJNldkIY78I2mQpnunFMMJ304kqVYNGDo5Z3ScaPwr/GhD6F5YE8VZiH8ZpMXWfMkZephkW8UBhGakrrO/AwsKALUBhzKCD558QM6A1/j9RPpXqRCQWtKzSLibSpJ7KDJiU0y3QGR6MFsQto3nxqiEG5Bb7WzpXAqJi/kqmy3iPK7EQWfd74yatut6e/A9yCjVDvCP+CH0jFuPWUNETolw6U6PfO17Y7I6HE3c27XWLc+aE2DMdzKOX+bR7zeL1uI7BNY2j9tOJ0abveSiV8pXYtPZQiTIt1Pg0Zyl5HYdaNgNJMdktiE9Mj+tAfLY78WYj/WVO+p74mgdKznDgDnoH2AuJTx+cl/ry4xFUGDAhRPuJ1AJJZvvPFGsZH3kciTpiUXkvZWyRijkllTzG0G/UeLqft1xjsg7fZGhmqLvQi8gVWQQAdSLlsy8M/VowU5F4j32gAFdaMlZUx+5Ar8bYKFLO6h1UoqQYjrruQUBASmGTBYKl5lydmWpdGhXVVLXaMqrkk1ge6ZJ6pzJdZOGZxXfIwnyM+SoZZa707g4YenTzHmA9UG/KYP2k/5oskJqVA3rYYptI/VfuYNsakLbZLCFXljEob37MDZIuDFefTga2dZ5a/+oJpb9/lfHE+9ir4Yzns971+1L2qp+Xvc44TERk+xnpG8zIr5qVko9sME4YLHbQaoiFYsJq/EAWBVrxZDkBcdIJBytyLoF9ZA8y8xN42C7UMlGmkbOXVyT4+ECpru+KqkoDWe2F4IFRwwSWpFKDCeTcSrMUxwmcOiWeWDCekj+Qj3e5JYlRrRyDdnbxeh5GJs0n4qwspBqSykl1aCyN6WRFvmEHLmSMjcl4tHOn/Des9h1mOYPRyBvo40YEpmF4+shsVHfqWc4hlmOcl+X8Lo6+mwlMcCcPjthzn3O7W6MSLgZTyX2KPnqJQx6gpwfVliVH2g2vZdkRSanodkInl0i0VYw5z7JikS/uRSgVrVQL2UOKbEn6ZdDzUw4SuUc1mL2iQxUpEQuWYjWppQbMjqO7NIwpwxsUJmIvEhIWf4MO0RuV8kftsnCg4detfJofANEY7+joSxN4cbDInq6uYRprEaJjCceCTrEAU23gJ6wDsFk9pQInC2xLVlSGFqCaXWMqo8Dac3krWNe7CAvmySWiC+6kahWylFYCqx1IdalStgmWqTpq8isHgVBzo7a80dqPt8i4cUTbiIK3cXjQnDjnA3qeajo1as3kKOTB1c3JZ4ItKIJKLfJb8garTPPCUUv7TqlmUaTKOxR5+kV69jWlWdMHygVtKcXThY0P3RlY79P+WO6c1rttGPOxPsS1qiyqiYkbU6te8dQBgOOulfzUy980+zfPrHGKdLMF/vmep3FINfT26p5Um690lsEXWSa+LKZHhKuIULJl+DIHrisClhf3KwEUyheqd1mCed5I5ngSINMEcsseveHErCjVhKNNXa9jhzkkwDwR/dRhGaxsVb3DFEhpIa8Yqreo9MoG8CvV5ZARWrIEDHVSVsbarZZYKKDaUmDJPKy/ccfySvlFVUNyJ2xQ95QGMBbggGeyuqlcp/qJgDqcuQeVHVFIzrus8IriJpTTAKMc114DANd4UCDjEfAgtR71IYUqnhPKQ0faJZmXRdAr50X5HCjvC+uyFu1JouyFW5wqtlXmADEFS6YO/xYs+pRsN5lPh25Yswu6xYX+XzzCq8fQG0KlXnEc5RsaiEkaMc0gRqeMrCu/c6ZSrtWPIgzTRSwD+6Yk7a4rmOji0Nb4s0otKmuuxQ8SstrgVj+xLGemPElkOpCvCUuI5SNgeNap4kNVPVkS87CKTxo5v1BxWYAMw+MnQL15CAP7AK/caH/9f5pl3QxM7VIh0poNivV2LduBaFOlTaAVUJyqrobVUaSYfuDJFYw7E4jLgu7tXm/w/I1jUX2qctJFMlqWZxv6uEu1jf1MvP7kG2fi7evsjFxzMhia9XW2HVgnmyLC+3XuuM6FWEt/mab5EIxhVeTtytPhifJ0F3YHEysTPm/t5+iAH/aeKGuudAJTEh0m8Qp1pwzDgie5UG5njwHYQPeoqqOavaEyY9f4PoW9JDGYBGCqgEGlXbZrA3wNIkrVYpJDoNb4ay5r76CDKLfEAmRc6AQv8/yII0pLqlIX0ufofmLwLfpODfJJ9XBFI4QZJVjvFiUjWDFgmiVV44cUEnLT5w+Vg0haFizV5tIY1TwZyy9LVaJJhEUUyBkt5wZie5uUyagqSxoLrAEyUx1gUiCQv4K1haByiVRVWGQFt0zVXVNLJcgfB9tAa4ShPdSqUqlGAUw75V657mzudEoSGtu2vF9Q/iSLVzZ+rDCV+pOeqRxjKnv2Zw7MfWY05OhwbM4826rX0ui34sz8vQt7PYHTn6cVUvTH3NVcp/BnD6CKRZajG1NVTvb1H//Y6GCnskeKGnq1MsheWCmN+Gfp9uoEtrxtbC/QP/2pA48zBu5kMBk0vDSW6+qmParrSD0NfQs09HzKc7Ms2iG6FuzMf5JCsoqyz6jw/LlJsnPfFKrpZ53f/xmLXX5RUremM9N0R43In4E1tg2TGEBP6vhqT+odW31JMlR6+xelF8NzRvrcmtbpRTet4WQ4PahePkP9rwzvmyGi3/u1nnvC+pKEtVFHeT/7n0/lPPBqu6i//nVkfbEWdLTy97IYv85a/LIb87333VO0o+B869q5105akW453nDcOFG1HHOgN++Q7J08vap0UitEvnerOOJfnVm0wVmdjaB3KPorw4PnY4+HLvOvDnvoOOMzYc9tK5c3Tc81pp3y+Hou/2u48sdTZzL0Gke15mCkw87hr3v3p9+Kr9mVL2NFXubKJz6arni0YBiz8hYDbKbxesOiut2zBzNnjml4nUpv9pyj1w9Pxkzymmvvn1ikfWDrTdoIE2xHyoE9HU+8YZcIoh4pe6Q8GSnNwVD7cKP9p8C4Cc29b4TY7EHK4dgaW3qPlD1Sfh51ANgju9bmbzXTtAd2B4x0xiMwFexedvcY+VkwUvp2tEuwUq40Y+R8N3JGjvZfmj4YduGXc2vi6WO03Xvs7LHz7NgpfUekWv7rxxWfiSSbxXc3frzugJyW4bnWbNAl9rHP3uoakD4w5958NMcOnr+oiri/wUVVRJC91q2bGgrnD/YSzPFULVVbrhXs3gxdoKo89QU9CmueUBG095g968k0rQ8M05jwoSrN8VbwSHP9Il5bFSChNBeW58bgRbuwSZgAhkUFisYLuroaiw3g6obCx6qEeF1nfssPRX0zVSUEQ6kpH1Sm1mBI+VO8lclQqqM1e5KVEemaYByCqm0ILyZaxDNK/6QcV8wZSosMLNme6hCW41Ol/SrPCKZKOs4Tfjhmc2k+i1SdlQcm7jGongNsmRxbmbHIF6KRHNtOYLbjDtx5pzusjkrPnmvlWrShO5ZLES/VOBjLcSaON+24qNPhcKgP8yekkpiOM7Lcb5mRtTMW3W5PBFfsKpnHWG3t4ZUPQ3axeqXs/wiPc5dLzKTH7LZJfhN6yfcOeVjbO6zA3nPChKxApXUCFauKolQjFnNBiOtVOBGyPFZe0l4rrUT3VWGhdvpWvR3iHQvXwHu5YNpHTOHUXFmZ6e3b6TWAe8GsDqXd5zw/L/8J66pqEmBCIGZaXv7tz/+nOba//fn/Xt1oE04VaIsk1epEMb0Wq0oteYKJNFm8Oz9k2EpyUGINXhybrljCsRwuFoZSScJqVWX6v7ak+gMom4qStgse8aXIbhrbJJl0FOfVr5AHwzhwxDtjIVlAn7BUqUp+LWSRLLr5hHdJU5kxmNkftixUu0/N8tWSYxZUjhTzuapjqtS8UKIyw5qkZbZx9bqInRXNpQomb0l0y8SaFr9YZVndJq83VikzK1S5Xyyc5vtxEsgSDnm9hJqU5xnMh8TsO5SUAbRPScpfvvc+vHOvqJcCbdhDXX/Zoy1aA8Meml0use+FWWcVfOrq88kAJdGxRVUlafcvalWYVerXfsPxmx0FnHNQwB0RZB/oV2L0mSYTQE/S2psvt2z5gfZdtFDT1nV77DQKMg3t0Xg2k0veAcfqT3oc240R3qcILehvZ69Pw2qs7k6Feao+JWyfbdIGVlZ4e54yrMRVtZaSstiwWGVR0RH0HonosjAuXpFUFkCncnFSlsrYGar8CJIy2FIpjUPIXBn9IukwRXqJVMVmsd5rbc/5+TUqWqomCMi7NI19VDFTrPWAwwcrspGAK8d9MKKpbUiX+pU2g4VEEOh0TbGsiCrCl4Q7l2wfh2dcaW/jJxbuXtB9vK15BfOPlrJMFUO973QYwyvtpwUPBFaLP721daXNt7JWqNJWTodhX4GCQuWqcFGpRAgWx8dCh6cDc660D59EGOL9CokqRBaASozaOGlQpHqVlcRO72F0BaoVlXslooGhVm6wpWnwRP0ir0oGPQ9wZI214JNr0GvpmghZAB7VR6prcy/ibQpvFbeSURUXRaRSUX4QKU1AlbvfvRa5y+DHV7mtlQ8eldrohKsIYOo5vkmOksesyzoyoK62X+fxDA7RLtQsczw2xpMuZ2m9UOt2MHEGAZavsTwRqqzlsS6mKMCOnCS81tVtuf8fAAD//+xca3LjNhK+Csq/ZqpshxJJUXQlruJzxolfJcmZnV9TkAhJyFAkw8dolFSqco09wd5jj7In2W6AkihKsmmPtzax5R+WSAKNRqP76wdAnX//3fwsPf9++e9WfvhxlGdkfjbKfjiyUk7Do+/w/lD8z35z8NkXGv5w1NbwCdKQPXOKbVY0oVma8aD3w5GiaF1dt9yjyjDFkkrGo0nIapTO7WLB0hM7jT+zlDjxLGFRRnMeR9gqf3iU/PyMkD4LQ+hOR5+jeB6yYMIykk9pTkYVgiQej1nKApLHhEYLeBYnLIVH0YQMkYv//PnPjAwlJzwjUZyTjOVkuCAhnUOXAO+OizBckIhN4pzTYcjIkOVzxqIVD9BMzua0/MRetMinccp/Y8ExjJUL2in7teAp3gGGBG8bLG2wjizvYDKCVlHERqLNnOdTmDUjGQW24rH4fpsixXxxjI2zYjQldBYXUS74jMtbOUtnwGO2PQcyowtCJylj2H+ecsHaOI1nJOczhnzh5ymxQKByDjDw3mnAxayI+Ijm5TJszymb0jAU8hkynF2WpwU0BuYoSCxJWcaivBQKrjBOcovIquFySsdAMZVE5pR/QTZhbnHAx8iMVA5BaoPdUhzxHNUpXoqkiAL4n09hWS2UzAzGOd3QVvifoG4mZN7SzhKa0osArMh02t22YhyJuzn7muNdo/w7quq3pRqdTmd1y2VjWoT59pPbyi0xoLSqpJ8vQAVKu7PjYDGA0aR1g+1m5eeywShkNEWSSQxIYLSVVctli5CN81UDTW3f36ClKN3SzJejZQkdoTbMz0IeMUQUBZvjRa8I4QYYSCypclA+eAIE5VBwMaXRBHpXhn4YW3ANlp/bawGEdNX1uptrofiW3jIMdWMtSqxZ3rpNDwvUfIGe6mOWq1fB/Q3BS+RvmZt2d2/rZ/RZThyNeQBmD/Ph+eIxnsqjgLeghXkJqwJYZpQDpgHAAkCNKrSJhMLoJCmGIR8BBI/jdCaxKeDZKIwzgEbwT4hcMfxLS9I7HUMVr9AdjMIiwCVPUi6WHpAWcHkCrkICOXTI4xQukzTOEqBFJF85Z9mx8BESHwXwjnlEoxHyDMA6LEBuLMuqDJ+SAXIQw0QmcgZrpKdJAj4VBFGdoED3N/Qtuk+kyQCaQVxSFNCcfqE8FB44n6ZxMZkCKcB/hgIWYL453zdDQWnpdHE0cDAbUgQvfwxyK9IcBgzQacToSiZFSFEQKIcRzErcfjMS5GAOSExIWLoHIQ02S8J4wYScJuiGkG4l2hAtJSEgOgaiMGNc7+ALz+I0Q89MIchgwUken2BQQ4Y04yjQrYWd0fQzE2RxSTJYEvxe9f27AxGUgGCfwLqDx5MkqysgyF9d9mXoEwUFaMiCBDSnJAMpgSxKhc1xvsKnc1w3Rlxs40rZFjBCVjI8ZGE8b+IrlY6j2W5Lb+Ara/hcgeKK7b0S3H3A6Wlmx1Q1dG9Vp+eZru6ZWkOhvj5nVvFFEsbbyl63U4d88nUWCnZgUBGSpl/Y0Tlp2L2ZN/oAeEb8lBYB+UDTCNo8xiHtTZ3mQPZkLMhmoylD7M1pOpFQAzAbEpZBIL4BHwAIqYihZwhgIFqZhKV8Bu4hzGQ2kSNc5ALuIdZOM0A+oCIh6lgG4QAbAtAQOwVKrp0bOB/EagY+U/ianIUsmcaRyEUAi4Fr8FRjCNKz09XkSk+LzICTgJkhdS5yi5LvOQdfBA4hZSEHHCsSmEARhejEcB6QMcFwwMRCzBC0hkGagO4QPBGkE5BHlJ54xQ76QJgCkVdRMRsCJyhkkc3BUDC5AjSSvEEXmNPPkEPKxAokIKeXFGkSp0Lg0AU8xRfwwOJ5lfe3p+SacSGgEucx1+EQdtHxmIccpCscFUxwSr8wAneGHOMWMsacCBI3EDd6xgxMfJXelUISgkRGsoJGYtGESoAVwdWGBKXSQIItXPp+Cck1aeIEdN90dNNFGDo4gedyAoqjKrqjWJtCbfla1/c89LcHJ9DMCbT+Uk7gxwJCswEmWOAEsMDxGB8wuCGD9x7x7y4vvf6AeP8YeNcDcuv1ri4GA88l9kdyaX04Jn0PGvSIdQ23ejc/wVfPct6Tn65vPlxcv7v8eEx+vrm8ux5YvQu8wHYX10jr4ubaurz8SD5YFz97cP8j6V28ez/AgS0y6F1YlzjGj3e9j9BBPLcc7ERueuS2d+N4ngsDEKDbx8+buwG58fFhz7u0BnhLTOGiT6x3Pc+7QvbhKU5q0LOu+5Janzg3wM7VLfSBWb33ep798VT2E5z1SP898Ums21tgFpkDTvp3juP1+8j4ckDovIu/JpimdjTDdExUxQOmPRemGZrmKbZacxSaavu23XYOmNYY09p/KUyzIC2eRJi+PwbMlrGQrISIiFPQqVUERHYbF7KAnKQcQiEsb+dMZNhYO16WhCuFlWPCvo4YBq8Y7FRL5DuHEBsN6ygsIKJ8sigryGWYDAEhBMFTnmA0i8l0Gocr5ioVlpIrCGqL4S8Y42LtHdiDII5NYhAgxs4bw8uYDyLNISgDqo2IamUyj1l5SWDIIjbmq+kug2wZvjOOJRBR/gGvQvA6O8ZdA6yExPgd20EYP0PZYZ0eBZE1gUKj1Wq3dLOWjh6g8JugUHfdtqnomM1XwzvXc1zFsQ9Q2BgK1XuhUPEVUzMl6OwvLFdaNUO8K56NwOJpxOIiazq+iOA2LV/sm/G8wMxPpJOAO2DwIg8WDfZuWsoiYoF5OQsQBQBBJDpiqbQQhUow+nL/s8z5ocuKNDycT5mAzDiV5eASV08BmwEQoVEgS7I0zEVFNI5Ejo+YF6R0jp3q9ds1loH0eCAKwktQk1n6jAYbe5RiHgBFMukcAojv2qGtC24LMkUhei/uSbTD2sImeCJh3B7F0rV8AL1YNCq3ZR+7c2i0fMN2/ZpRH5Dy26qhXdVXu663KdSObWm64Yth69a2HynLJ2K3r2KarxY8tS3wfG6krO0wPAYr922GLOtr5YbQvl0RETXxNCgDzI3tkDc0SVLKIRrOvru67L9tYtyqY+jdjtskDNqvh5tPXrke7pazojptRZa4qrsfECt1TRWhda+c5V7yfuE7mqa1VhQOIFCCwH02ubGNr+8Ei/MmGFIBjO3DBA328YsIQhA05K1o617KFSK7E+HtyAKzRIgr2Fc2Ksqd0p3z200PtxDEiSWxvbLmGhLScr97PuXwRcYv6/AP809AuAluv8iIJRTRlWydxxMZqW11w/HKBJBkFCMZUeoXAQsRh70k+kFnJg4wLJYzqwduEHxhjCRDsoUgXJmAkBOrSwKQOB57KWpMvkhAEJOUzvo5tJfLWi5fGWw16exFQbXrnurFMvEvE+MiE/EaCyH5TeOIj8RMaA7+poz/anOtrzE2CViI5VgZhlZIzRi4F/JmfQzDjUdFH4sIq+2udeuT1cAEN9rRGQEHt64vAucxHWV8xkP2Fs/hVQeBh9mIRhgErylUtoJWywsUR3LF2XiMxQU8KldRnXVvsWeESQHuTWUoCJQaz/JlTUUQ9UPoGlByF3FklnhrngbV7UILhnrjh/SUwPKCNjjTU9LpdN+ulG8MWQimERUCKCS5CGhE78J4WOr2tXDQcOHEsxnDCQnyLZ3cnfZPnVPy738RQ1FahOHBzl9PG7lnrQNuw2r7z+GeBfW/vTu43822XMXtKmoTee3PVUBaXfelyWuFW4h4ogRY5qcIogAOlS14krIR44moyVEwsAQP19bRZpV2i630PFse44XbYJIBFxbWRMXbpu/ajtr6piV7Uenl/SquuabuuZbTQF660Wo7uyHhJau4CNJQ72TJ5awe6dwjIhlslzcFkSdsNVS7n//++0MRQpYAm9X4Yi8tPF7H0k+yjt+I7Dry2Ev0jz+aGKmmGm5Xq5UrHql0lWFfupEaXtt1nFbND7Ud2293nXvTvZcury0jtRf3GmgFqfbZItm0xt0r0umYtm4q6D0e0uAHj9e/Bg1WXd+xTQ/FUJGX6nim5tvofBpFUi8x8tzS4GvIYV6ck8G9YMiTPkUwuf+Rq9kQ5L3eRzU0Q/GbvLt0yIIwRNRbXtfQa6fsOopudR1zDWyvUF47VG6HPu8u+Ax4HrKzTw8Zw46Cz/mn/X9PswjVV229Y2At9GARDSyi0zaUtileM6jIS+u0Fc31MKp99XWBp1iEi8eKnmQRux3efitpFuMpqt9VPKvJ8caDVYBkdE/XHVerWcVOeR1KLyCZlmMrXVtsz1c38WzHbyvdQ0y8RJG99i33vs/ujWs39ua8/nvv2rbu3r0nl3ie27m5urWuPx7vdJp7gujLS6cJdHS6iu77tQKHZnZ8xVDWOPEK08P60p5bq/2VkM847jSt3+nBHzCg0WZtak8EY/t627O+rVL/msq+XcVxDFE7+oadjVeRj9uLs/2RxPKvgYq2Xb1rOI1+MsOAmVYyq4rIyyevQUXVjmm5ZreWlOi+7XcsY/NM2355vWL3KOpIzZ3jYxT8AR/ZwBg6rmm0OmrtAJMGC95x9QP+VPFHFgrKk347l+HB/F7vqrbXbjXZbzl4RwzfHN3ralqtWn3wjju0s0zanwAeD9dpW4quKq3nrkqVh93kBLLflqJqC9nUDsiV9+45elcTzPMSB0IpPJV1j4ROVg/3GrrfaoF7/LYw2Ox0dGflYMUR0PLWy9Dl+dkvoxVfDE/vybt/K8UIaZb38DcJUhbcgmbYKaOfS5v0vk75kOfEOiGXbEJD4rJslPJk65cI99id2fXaXrdJ3etRPx12UKInK9HuhTJsX/M8q+amNE/rOK6+Nu37F2pzN1Es1PZJgf+DwTxpG1J2DFHpPwV7lH4fnfouS6OTLIC1iqrWX7zZaSuPOcnyon2U2TLcjqpuiky1NFvRKj58h9bKne5N9/QA5rywtz9fieOyT5bvN67fito8Gr9btVpup+sqJkLfIz3XE1Tr4M6e2Z1pvtoyFLvJ6gGAOCIx2C6QyScvY1Xul5fasT2vrdd+97WJvKS2vxIh7lXi5aBVJV7ee4QS4+9B3qZNpY09xnEMBtZj+Ave+B710nsGcgWOSHrGYSXTi8CQ3CSTPnI9B0G0y3lO4bve1UrBJpMriizkcQL3Ndkk5ZNpvr4cxnkez9bXKOD11ZRRgGS5VmTJ4upyUuTishxuFIcosbLyt15erFTdTsT3IB69S7l40w5W5JbnoymukV5KUgpNfB2CMokv0EW8lHX+XwAAAP//AwBQSwMEFAAGAAgAAAAhAOUch7YpAQAAPgUAABwACAF3b3JkL19yZWxzL2RvY3VtZW50LnhtbC5yZWxzIKIEASigAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAArJTNTsMwEITvSLxD5DtxUqD8qE4vCKlXCA/gJJsfkawjewvk7TFFTV1aWRx83LF25tPI9mr9NfTRB2jTKRQsjRMWAZaq6rAR7C1/vrpnkSGJlewVgmATGLbOLi9WL9BLskum7UYTWRc0grVE4yPnpmxhkCZWI6A9qZUeJNlRN3yU5btsgC+SZMm168GyI89oUwmmN5XNz6cR/uOt6ron4UmV2wGQzkTwWiHlsujBmkrdAAk2S7F1Y/w8xHVICANEtl5zYNgrPoS7sD0oAu2W8DOnvvxF0Apo6sEtYDf74tOQ8bgdCtC28QPBLPkgliEhACu0rTst7BUfwm3oa/CHYZZ8EDchIT6heD15EY7oA3kICUJ21/kYduOvOD8MfvTrZd8AAAD//wMAUEsDBBQABgAIAAAAIQC4QxzNtwIAAMoLAAASAAAAd29yZC9mb290bm90ZXMueG1srJbbcpswEIbvO9N3YLh3BD7FZmLnwq47uW3aB1CEMEzQYSRh7LfvinNCmgFSLoRYsZ9+VtpFD49XljoXqnQi+M717zzXoZyIMOHnnfvn92m2cR1tMA9xKjjduTeq3cf9928PeRAJYbgwVDvA4DrIJdm5sTEyQEiTmDKs71hClNAiMndEMCSiKCEU5UKFaO75XtGTShCqNUx4wPyCtVvhyHUYLVQ4B2cLXCISY2XotWX4oyErtEWbPmg+AQRfOPf7qMVo1BpZVT3QchIIVPVIq2mkDz5uPY0075Pup5EWfdJmGqm3nVh/gwtJOQxGQjFs4FGdEcPqNZMzAEtskpckTcwNmN66xuCEv05QBF4NgS3C0YR7xERI00VYU8TOzRQPKv9Z42+lB6V/dWs8aDpsWphui+jVpNrUvmpI7Er3oyAZo9wUUUOKphBHwXWcyKY6sKk0GIxryOWzAFxYWr+XS39gqv2rtB3LZWiBQ+RXa8fSUvnnRN8bsJoW0XgMkfB2zloJgx3cTjwpNJ3g+gOLTw2Y9wBrQgf+LGrGpmIg0ma35SQD06rmlKtiOUkbWH9gDXwvpgMIs1GI+aLWYW/WvcPSoQnjcbh6jZD1xQbHWDdJUxKjgYWgJi47xHKDpYI09cwy6bigrRrgjXXWUJ6/lqg/lchkS0u+RntqS3ZuT08jWFXCd4uQ/pqY5xhLqOSMBE9nLhR+SUERpK8DGegUK2Bb2Mj2VnTptbDb/VN1otR2wsyxJdHdd06BTh6YmwSiphIrbIRywWTzaeYXL0rwXAZ27AmMq9PJ/7HewOnSWuEfa6z1vrqsKxxJw1871/NWB/+48RrTkUY4S01nxNKVbZqp0f4BFTZoZdHWMj+UTAQ3Cc+Kv8zze/kl/6369eG0XR4O2/+q/kMVn31J50Hv/wIAAP//AwBQSwMEFAAGAAgAAAAhADBw77m4AgAAxAsAABEAAAB3b3JkL2VuZG5vdGVzLnhtbKyW23KbMBCG7zvTd2C4d8TBdhwmdia1m05um/QBFCGMJugwkjD221criJN0iJ19Sdjy8/PrwBauR8H2bKMWWJ2gNiOdaPDt+/uzqpuq9oU5HWdcPRtIjW+jmO2ELdnL2y0vV+GDF9ufhpr+92FudrvJj/HF7Pi9c+lgtkJ4CQXfXsOh4PtdNAo+8/Hqt7+/4YzyLP/9b+9V79TgB3oo1+pVu3RnLjVQ7uLtMJTM0fkcaC/oVfnGXnh4Be9NS44fX21iC6PQRvFYIjbKvgEnwfdJsMTLFxazOYI9b78gCPYf/gOPDCPg33wvf3gOL83fQafG33sV3utD2NQT+t1Qsk6Ml9TZIBRFbT7CYG3SsDmO9ggaQHE/QXvhE7H32kTgB/p/T7m13L7gvdwcsnHGY1z6KZw1Q4uV4cjgRT+hfpMXiQQH6E+cXJEOXq+8WTQbEK4Mxgnm4DMkSE+QUSnY+TPhvP46xeBTSGSF8MTLJxgrJYBqouLg2KGsCUL/MVA+zxopCOZUSSJC/D2ZWZeyZqdsTKkSXJyjNTaczSeTGYsy6KfTibJaH4d9fy9z6PtXjRfWUjNl0vS4YvfRTJSJOk9onsm5fpFfnmvzqsyz8NaQ/hZbJNsLVZdBxFPpv5oH6T/LDBpe88vwQYhPRPWvw6TgZcEgbJV5IvqrYQuWAa6tJj19xOUMDk1tLIyWQuKGNvCs4abh9TFrgDLKMr6mc1SgKDbF+u2gRkGu3GKM1DC9XQQErGsrMEJfp1eP7tw6vGgkRsymWHMOKkrL98a3/06Ku4Q+x3UmOQRbw/aaA1vJSQwfPJVu6+oxKcbOd0szsk6T0FlrEdRMcGm9C73vqzFEZ7VpUOj6IZBCCdFgvhgUAyYcoSKDovUI6h+ND+UO3HCk1uTgMqmCEDc2yjAFwbDSKw1eZJX0ja7TRrtqamGXLNGvlf5gzwyV60S+f+VsOMXPyjeHuZJUz7Bgs2sUC4hHZjNd1uutpw6FRxg7Bvbqs8Qg8VhqcoLDSdbJtv9Qbf/ECwAAAP//AwBQSwECLQAUAAYACAAAACEAeiEwOoEBAAAtBwAAEwAAAAAAAAAAAAAAAAAAAAAAW0NvbnRlbnRfVHlwZXNdLnhtbFBLAQItABQABgAIAAAAIQAekRq37wAAAE4CAAALAAAAAAAAAAAAAAAAALoDAABfcmVscy8ucmVsc1BLAQItABQABgAIAAAAIQD8za3tqzQAACtiAQARAAAAAAAAAAAAAAAAANoGAAB3b3JkL2RvY3VtZW50LnhtbFBLAQItABQABgAIAAAAIQDlHIe2KQEAAD4FAAAcAAAAAAAAAAAAAAAAALQ7AAB3b3JkL19yZWxzL2RvY3VtZW50LnhtbC5yZWxzUEsBAi0AFAAGAAgAAAAhALhDHM23AgAAygsAABIAAAAAAAAAAAAAAAAAHz4AAHdvcmQvZm9vdG5vdGVzLnhtbFBLAQItABQABgAIAAAAIQAwcO+5uAIAAMQLAAARAAAAAAAAAAAAAAAAAAZBAAB3b3JkL2VuZG5vdGVzLnhtbFBLAQItABQABgAIAAAAIQD48H/NDwMAAB8NAAAQAAAAAAAAAAAAAAAAAO1DAAB3b3JkL2Zvb3RlcjEueG1sUEsBAi0AFAAGAAgAAAAhADDdQykCBgAApBsAABUAAAAAAAAAAAAAAAAAKkcAAHdvcmQvdGhlbWUvdGhlbWUxLnhtbFBLAQItABQABgAIAAAAIQBLtCmkVgYAANkTAAARAAAAAAAAAAAAAAAAAF9NAAB3b3JkL3NldHRpbmdzLnhtbFBLAQItABQABgAIAAAAIQAuEWDnywQAAPgeAAASAAAAAAAAAAAAAAAAAORTAAB3b3JkL251bWJlcmluZy54bWxQSwECLQAUAAYACAAAACEAdfeNwf0MAACGegAADwAAAAAAAAAAAAAAAADfWAAAd29yZC9zdHlsZXMueG1sUEsBAi0AFAAGAAgAAAAhAJTieVWDAgAAGRQAABQAAAAAAAAAAAAAAAAACWYAAHdvcmQvd2ViU2V0dGluZ3MueG1sUEsBAi0AFAAGAAgAAAAhAFs6sj37AgAAmgwAABIAAAAAAAAAAAAAAAAAvmgAAHdvcmQvZm9udFRhYmxlLnhtbFBLAQItABQABgAIAAAAIQCC37ZRgQEAAAUDAAARAAAAAAAAAAAAAAAAAOlrAABkb2NQcm9wcy9jb3JlLnhtbFBLAQItABQABgAIAAAAIQCdFYtDEQIAAB4EAAAQAAAAAAAAAAAAAAAAAKFuAABkb2NQcm9wcy9hcHAueG1sUEsFBgAAAAAPAA8AvgMAAOhxAAAAAA=='
+  }
+};
+
+let dragDealId = null;
+let pendingDocFile = null; // holds { name, size, type, dataUrl } for upload modal
+
+// --- PERSISTENCE ---
+function save() {
+  localStorage.setItem('re_deals', JSON.stringify(deals));
+  render();
+}
+
+// --- FORMATTING ---
+function formatMoney(val) {
+  if (!val && val !== 0) return '—';
+  return '$' + Number(val).toLocaleString('en-US');
+}
+function parseMoney(str) {
+  return Number(String(str).replace(/[^0-9.-]/g, '')) || 0;
+}
+function formatCurrency(el) {
+  let raw = el.value.replace(/[^0-9]/g, '');
+  if (raw) el.value = '$' + Number(raw).toLocaleString('en-US');
+  else el.value = '';
+}
+function formatDate(d) {
+  if (!d) return '';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function formatFileSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1048576).toFixed(1) + ' MB';
+}
+function getFileIcon(type) {
+  if (type && type.startsWith('image/')) return '&#128247;';
+  if (type && type.includes('pdf')) return '&#128196;';
+  if (type && (type.includes('word') || type.includes('document'))) return '&#128221;';
+  if (type && (type.includes('sheet') || type.includes('excel'))) return '&#128200;';
+  return '&#128206;';
+}
+
+// --- RENDER ---
+function render() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+
+  // Exclude closed-out deals (Sold and Dead Deals) from the top-of-page stats
+  const EXCLUDED_STAGES = ['sold','dead_deals'];
+  const activeDeals = deals.filter(d => !EXCLUDED_STAGES.includes(d.stage));
+  let totalDeals = activeDeals.length;
+  let totalRevenue = activeDeals.reduce((s, d) => s + (d.revenue || 0), 0);
+
+  // Under-contract revenue: projected 3% commission on sales price for deals
+  // actively under contract (Due Diligence, Rezoning, Permitting, Closing)
+  const UNDER_CONTRACT_STAGES = ['due_diligence','rezoning','permitting','closing'];
+  const underContractRevenue = deals
+    .filter(d => UNDER_CONTRACT_STAGES.includes(d.stage))
+    .reduce((s, d) => s + (d.price || 0) * 0.03, 0);
+
+  document.getElementById('totalDeals').textContent = totalDeals;
+  document.getElementById('totalRevenue').textContent = formatMoney(totalRevenue);
+  document.getElementById('underContractRevenue').textContent = formatMoney(underContractRevenue);
+
+  STAGES.forEach(stage => {
+    const stageDeals = deals.filter(d => d.stage === stage.id);
+    const stageRevenue = stageDeals.reduce((s, d) => s + (d.revenue || 0), 0);
+
+    const col = document.createElement('div');
+    col.className = 'column';
+    col.innerHTML = `
+      <div class="column-header">
+        <div class="column-title">
+          <span style="width:8px;height:8px;border-radius:50%;background:${stage.color};display:inline-block"></span>
+          ${stage.label}
+          <span class="column-count">${stageDeals.length}</span>
+        </div>
+        <span class="column-revenue">${stageDeals.length ? formatMoney(stageRevenue) : ''}</span>
+      </div>
+      <div class="column-body" data-stage="${stage.id}"></div>
+      <div class="add-card-btn" onclick="openModal('${stage.id}')">+ Add Deal</div>
+    `;
+
+    const body = col.querySelector('.column-body');
+
+    // Drop zone events
+    body.addEventListener('dragover', e => {
+      e.preventDefault();
+      body.classList.add('drag-over');
+    });
+    body.addEventListener('dragleave', () => body.classList.remove('drag-over'));
+    body.addEventListener('drop', e => {
+      e.preventDefault();
+      body.classList.remove('drag-over');
+      if (dragDealId) {
+        const deal = deals.find(d => d.id === dragDealId);
+        if (deal && deal.stage !== stage.id) {
+          deal.stage = stage.id;
+          save();
+          showToast(`Moved to ${stage.label}`);
+          fireStageAutomations(deal, stage.id);
+        }
+      }
+    });
+
+    if (stageDeals.length === 0) {
+      body.innerHTML = '<div class="empty-state">Drag deals here</div>';
+    } else {
+      stageDeals.forEach(deal => {
+        const card = document.createElement('div');
+        card.className = 'deal-card';
+        card.draggable = true;
+        card.addEventListener('dragstart', () => { dragDealId = deal.id; card.classList.add('dragging'); });
+        card.addEventListener('dragend', () => { dragDealId = null; card.classList.remove('dragging'); });
+
+        let datesHtml = '';
+        if (deal.offerDate) datesHtml += `<span>Due Diligence: ${formatDate(deal.offerDate)}</span>`;
+        if (deal.closeDate) datesHtml += `<span>Close: ${formatDate(deal.closeDate)}</span>`;
+
+        // Build documents section
+        const docs = deal.documents || [];
+        let docsHtml = '';
+        if (docs.length > 0) {
+          const docItems = docs.map((doc, idx) => `
+            <div class="doc-item">
+              <span class="doc-item-icon">${CAT_ICONS[doc.category] || '&#128206;'}</span>
+              <div class="doc-item-info">
+                <div class="doc-item-name" title="${doc.name}">${doc.name}</div>
+                <div class="doc-item-cat">${doc.category}${doc.size ? ' · ' + formatFileSize(doc.size) : ''}</div>
+              </div>
+              <div class="doc-item-actions">
+                <button class="doc-item-btn" onclick="event.stopPropagation();downloadDoc('${deal.id}',${idx})" title="Download">&#8615;</button>
+                <button class="doc-item-btn del" onclick="event.stopPropagation();deleteDoc('${deal.id}',${idx})" title="Remove">&times;</button>
+              </div>
+            </div>
+          `).join('');
+
+          docsHtml = `
+            <div class="deal-card-docs">
+              <div class="docs-toggle" onclick="event.stopPropagation();toggleDocs(this)">
+                <span class="doc-icon">&#128206;</span>
+                Documents
+                <span class="doc-count">${docs.length}</span>
+                <span class="chevron">&#9656;</span>
+              </div>
+              <div class="docs-list">
+                ${docItems}
+                <button class="docs-add-btn" onclick="event.stopPropagation();openDocModal('${deal.id}')">+ Add Document</button>
+              </div>
+            </div>
+          `;
+        } else {
+          docsHtml = `
+            <div class="deal-card-docs">
+              <button class="docs-add-btn" onclick="event.stopPropagation();openDocModal('${deal.id}')" style="margin-top:0">&#128206; Add Document</button>
+            </div>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="deal-card-actions">
+            <button class="icon-btn" onclick="openModal(null,'${deal.id}')" title="Edit">&#9998;</button>
+            <button class="icon-btn delete" onclick="deleteDeal('${deal.id}')" title="Delete">&times;</button>
+          </div>
+          <div class="deal-card-address">${deal.address || 'Untitled Deal'}</div>
+          <div class="deal-card-meta">
+            ${deal.price ? `<span class="tag tag-price">${formatMoney(deal.price)}</span>` : ''}
+            ${deal.revenue ? `<span class="tag tag-revenue">${formatMoney(deal.revenue)}</span>` : ''}
+          </div>
+          <div class="deal-card-dates">${datesHtml}</div>
+          ${deal.notes ? `<div style="font-size:11px;color:var(--text-dim);margin-top:6px;font-style:italic">${deal.notes}</div>` : ''}
+          ${docsHtml}
+        `;
+        body.appendChild(card);
+      });
+    }
+
+    board.appendChild(col);
+  });
+}
+
+// --- DOCUMENTS: Toggle expand ---
+function toggleDocs(el) {
+  el.classList.toggle('expanded');
+  const list = el.nextElementSibling;
+  list.classList.toggle('open');
+}
+
+// --- DOCUMENTS: Upload Modal ---
+function openDocModal(dealId) {
+  pendingDocFile = null;
+  document.getElementById('docDealId').value = dealId;
+  document.getElementById('docFileInput').value = '';
+  document.getElementById('docDisplayName').value = '';
+  document.getElementById('docCategory').value = 'Contract';
+  document.getElementById('docFilePreview').classList.remove('visible');
+  document.getElementById('docDropZone').style.display = '';
+  document.getElementById('docModalOverlay').classList.add('open');
+}
+
+function closeDocModal() {
+  document.getElementById('docModalOverlay').classList.remove('open');
+  pendingDocFile = null;
+}
+
+function handleDocFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  processDocFile(file);
+}
+
+function processDocFile(file) {
+  // 5MB limit for localStorage friendliness
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('File too large (max 5MB)');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingDocFile = {
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      dataUrl: reader.result
+    };
+    document.getElementById('docFileName').textContent = file.name;
+    document.getElementById('docFileSize').textContent = formatFileSize(file.size);
+    document.getElementById('docFilePreview').classList.add('visible');
+    document.getElementById('docDropZone').style.display = 'none';
+
+    // Auto-detect category from file type
+    if (file.type.startsWith('image/')) {
+      document.getElementById('docCategory').value = 'Photo';
+    } else if (file.type.includes('pdf')) {
+      // keep user's selection
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearDocFile() {
+  pendingDocFile = null;
+  document.getElementById('docFileInput').value = '';
+  document.getElementById('docFilePreview').classList.remove('visible');
+  document.getElementById('docDropZone').style.display = '';
+}
+
+function saveDocument() {
+  if (!pendingDocFile) {
+    showToast('Please select a file');
+    return;
+  }
+  const dealId = document.getElementById('docDealId').value;
+  const deal = deals.find(d => d.id === dealId);
+  if (!deal) return;
+
+  if (!deal.documents) deal.documents = [];
+
+  const displayName = document.getElementById('docDisplayName').value.trim();
+  deal.documents.push({
+    id: 'doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    name: displayName || pendingDocFile.name,
+    originalName: pendingDocFile.name,
+    size: pendingDocFile.size,
+    type: pendingDocFile.type,
+    category: document.getElementById('docCategory').value,
+    dataUrl: pendingDocFile.dataUrl,
+    addedAt: new Date().toISOString()
+  });
+
+  try {
+    save();
+    closeDocModal();
+    showToast('Document added');
+  } catch (e) {
+    // localStorage quota exceeded
+    deal.documents.pop();
+    showToast('Storage full — file too large');
+  }
+}
+
+function deleteDoc(dealId, docIdx) {
+  const deal = deals.find(d => d.id === dealId);
+  if (!deal || !deal.documents) return;
+  const doc = deal.documents[docIdx];
+  if (!confirm(`Remove "${doc.name}"?`)) return;
+  deal.documents.splice(docIdx, 1);
+  save();
+  showToast('Document removed');
+}
+
+function downloadDoc(dealId, docIdx) {
+  const deal = deals.find(d => d.id === dealId);
+  if (!deal || !deal.documents) return;
+  const doc = deal.documents[docIdx];
+  const a = document.createElement('a');
+  a.href = doc.dataUrl;
+  a.download = doc.originalName || doc.name;
+  a.click();
+}
+
+// --- Drag & drop on the drop zone ---
+(function() {
+  const dz = document.getElementById('docDropZone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) processDocFile(file);
+  });
+})();
+
+// --- DEAL MODAL ---
+function openModal(defaultStage, editId) {
+  document.getElementById('modalTitle').textContent = editId ? 'Edit Deal' : 'New Deal';
+  document.getElementById('editId').value = editId || '';
+
+  const sel = document.getElementById('fStage');
+  sel.innerHTML = STAGES.map(s => `<option value="${s.id}">${s.label}</option>`).join('');
+
+  if (editId) {
+    const deal = deals.find(d => d.id === editId);
+    if (deal) {
+      document.getElementById('fAddress').value = deal.address || '';
+      document.getElementById('fPrice').value = deal.price ? formatMoney(deal.price) : '';
+      document.getElementById('fRevenue').value = deal.revenue ? formatMoney(deal.revenue) : '';
+      document.getElementById('fOfferDate').value = deal.offerDate || '';
+      document.getElementById('fCloseDate').value = deal.closeDate || '';
+      document.getElementById('fStage').value = deal.stage;
+      document.getElementById('fNotes').value = deal.notes || '';
+    }
+  } else {
+    document.getElementById('fAddress').value = '';
+    document.getElementById('fPrice').value = '';
+    document.getElementById('fRevenue').value = '';
+    document.getElementById('fOfferDate').value = '';
+    document.getElementById('fCloseDate').value = '';
+    document.getElementById('fStage').value = defaultStage || STAGES[0].id;
+    document.getElementById('fNotes').value = '';
+  }
+
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('fAddress').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function saveDeal() {
+  const editId = document.getElementById('editId').value;
+  const existingDeal = editId ? deals.find(d => d.id === editId) : null;
+
+  const data = {
+    id: editId || 'deal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    address: document.getElementById('fAddress').value.trim(),
+    price: parseMoney(document.getElementById('fPrice').value),
+    revenue: parseMoney(document.getElementById('fRevenue').value),
+    offerDate: document.getElementById('fOfferDate').value,
+    closeDate: document.getElementById('fCloseDate').value,
+    stage: document.getElementById('fStage').value,
+    notes: document.getElementById('fNotes').value.trim(),
+    documents: existingDeal ? existingDeal.documents : []
+  };
+
+  if (!data.address) {
+    document.getElementById('fAddress').focus();
+    return;
+  }
+
+  if (editId) {
+    const idx = deals.findIndex(d => d.id === editId);
+    if (idx >= 0) deals[idx] = data;
+  } else {
+    deals.push(data);
+  }
+
+  save();
+  closeModal();
+  showToast(editId ? 'Deal updated' : 'Deal added');
+}
+
+function deleteDeal(id) {
+  if (!confirm('Delete this deal?')) return;
+  deals = deals.filter(d => d.id !== id);
+  save();
+  showToast('Deal deleted');
+}
+
+// --- EXPORT / IMPORT ---
+function exportData() {
+  const blob = new Blob([JSON.stringify(deals, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'real-estate-deals.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Exported deals');
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const imported = JSON.parse(reader.result);
+      if (Array.isArray(imported)) {
+        imported.forEach(d => { if (!d.documents) d.documents = []; });
+        deals = imported;
+        save();
+        showToast(`Imported ${imported.length} deals`);
+      }
+    } catch { showToast('Invalid file'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// --- TOAST ---
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// --- KEYBOARD ---
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeModal(); closeDocModal(); }
+});
+
+// =============================================================
+// BOX.COM INTEGRATION — Active Listings / Eshenbaugh Land
+// Auto-matches Kanban deals to Box folders and adds doc links
+// =============================================================
+
+const BOX_FOLDERS = [
+  {n:"1175 Pinellas Ave",id:"171256709022"},
+  {n:"1701 W Cass (sampson owned)",id:"244544454779"},
+  {n:"1955 Palmetto",id:"351575896098"},
+  {n:"19th Ave Mixed Use Site- Williams",id:"234413272603",subs:[{n:"Contract",id:"361024905033"},{n:"DD",id:"234413262995"},{n:"Eshenbaugh Report Photo-Use This",id:"282540318581"},{n:"Leases",id:"280260566073"},{n:"Listing Agmt",id:"234413416230"},{n:"Offers",id:"261284615554"},{n:"Package",id:"234410515087"},{n:"Zoning",id:"234411764859"}]},
+  {n:"2702 E College Ave",id:"247633646046"},
+  {n:"333 3rd Street St. Pete",id:"171255521768"},
+  {n:"4010 East 5th St",id:"178250716876"},
+  {n:"7507 N Glen Ave",id:"245554367948"},
+  {n:"801 26th Ave",id:"352177694365"},
+  {n:"Abbey Crossing",id:"333199461404"},
+  {n:"Abbey Crossing- Continental (not listed)",id:"333188562564"},
+  {n:"Abbey Crossing- Kharey Wisdom (not listed)",id:"356652145691"},
+  {n:"Academy at the Lakes",id:"179218855431"},
+  {n:"ALF Ocoee",id:"272108006284"},
+  {n:"Amberlea Lot 2",id:"281681190200"},
+  {n:"AP - 30th St (Bradenton)",id:"347763870372"},
+  {n:"AP - Welbilt",id:"346242373928"},
+  {n:"AP SR 52 - Schick",id:"346245659473"},
+  {n:"Apollo Beach & US 41",id:"171256769602"},
+  {n:"Ashley Lakes Commercial",id:"340660629053",subs:[{n:"Aerials",id:"340675694100"},{n:"Contract",id:"373896124062"},{n:"Edited Aerials",id:"356811541230"},{n:"Info from Seller",id:"340669232529"},{n:"Listing Agreement",id:"340661435925"},{n:"Marketing",id:"356452549238"},{n:"Offers",id:"357278502260"},{n:"Package",id:"355664719071"},{n:"Proposal",id:"340870237989"}]},
+  {n:"Auburndale Development Site",id:"171256772002"},
+  {n:"Balm Riverview & Rhodine Commercial",id:"282018535072"},
+  {n:"Barefield Commercial Lot",id:"305221490140"},
+  {n:"Bellamy 52 - SNJ Management",id:"341372711515"},
+  {n:"Belle Aire Farms",id:"345879597407"},
+  {n:"Bermont Road Ranch",id:"192913208186"},
+  {n:"Beruff",id:"337871726320"},
+  {n:"Beruff Culberson TX Ranch",id:"343615983993"},
+  {n:"Bloomingdale Watson",id:"171256809624",subs:[{n:"Bloomingdale Watson Aerials",id:"193850729536"},{n:"Bruce Plans",id:"247037615767"},{n:"Contracts",id:"327505364845"},{n:"DD from LevelUp",id:"191658845826"},{n:"Easements-pond access",id:"171259893895"},{n:"Eshenbaugh Report Photo-Use This",id:"282525511190"},{n:"Horton Survey",id:"171259063977"},{n:"Horton title",id:"171258413866"},{n:"Info from Seller",id:"171258756604"},{n:"Listing Agreement",id:"171258504226"},{n:"Misc.",id:"171259164682"},{n:"Offers",id:"171259205505"},{n:"Old Packages",id:"194481898036"},{n:"Package",id:"183194198541"},{n:"Photos",id:"171259983055"},{n:"Site plans",id:"171258585944"},{n:"Title for Lots 2 & 3",id:"297789251075"},{n:"Video",id:"171259250675"},{n:"Zoning",id:"171258540942"}]},
+  {n:"Bloxham Tallahassee (Sampson Owned)",id:"301997490599"},
+  {n:"Bond Ranch Redstone",id:"319346896674"},
+  {n:"Bonnie Mine Industrial",id:"351976766029"},
+  {n:"Bowen Industrial",id:"243082580480"},
+  {n:"Boyette & Carr",id:"257782432077"},
+  {n:"Bradenton Lots",id:"329824762909"},
+  {n:"Bridlewood of Arcadia",id:"288097465320"},
+  {n:"Bridlewood of High Springs",id:"313394322388"},
+  {n:"Brookridge lots",id:"171256449672"},
+  {n:"Buckeye 41",id:"171257028033"},
+  {n:"Burnt Store Road - 80 ac",id:"171256658481"},
+  {n:"Centralia & US 19",id:"171257117766"},
+  {n:"Cherry Road- Baseline Ocala",id:"312848805215"},
+  {n:"Clinton & 301-Dade City",id:"171255360304"},
+  {n:"College & 6th St SE - Ruskin",id:"297224260458"},
+  {n:"Commercial Way Andover",id:"355246523519"},
+  {n:"Cooper Road Tract",id:"321559067751"},
+  {n:"Cortez Crossing Hernando",id:"243468930619"},
+  {n:"CPEV Apts",id:"171256712245"},
+  {n:"CR 39 Plant City",id:"319190067617"},
+  {n:"Crisci Hundred Acre Wood 27th St. East",id:"171256845860"},
+  {n:"Crisi 2121 14th",id:"171255370625"},
+  {n:"Crisi 301 retail",id:"312850101487"},
+  {n:"Crisi Swift",id:"171256777180"},
+  {n:"Crossroads Brandon",id:"171257093140",subs:[{n:"1.7ac Aerials 2020",id:"171259467402"},{n:"2022 Drone Aerials",id:"180140261740"},{n:"2025 Aerials and VT",id:"360786213052"},{n:"DD to Buyer",id:"322101399663"},{n:"DEAD DEQ Contract",id:"331578945134"},{n:"Drone Aerials July 2014",id:"171259069034"},{n:"Drone Aerials May 2017",id:"171259277923"},{n:"Eshenbaugh Report Photo",id:"282359410876"},{n:"Flyers",id:"171259321095"},{n:"Listing Agreement",id:"171259433990"},{n:"Misc",id:"171259596322"},{n:"Offers",id:"171258764330"},{n:"Package",id:"180658078247"},{n:"Proposal",id:"171259215435"},{n:"Resources/Exhibits",id:"171259452626"}]},
+  {n:"Curley Road Ranch",id:"311566463379"},
+  {n:"Deer Park North Orsi",id:"347397640170"},
+  {n:"Delong",id:"171256802911"},
+  {n:"Dickman 33rd",id:"343580560409"},
+  {n:"Dickman Annicca",id:"352162240690"},
+  {n:"DRB Anderson Snow Zimmer",id:"319347562840"},
+  {n:"DRB GTC Rolling Rock",id:"319924861582"},
+  {n:"DRB Maxx Barclay Towns",id:"319923832734"},
+  {n:"DRB Schoeman Foxfire",id:"319349835689"},
+  {n:"DRV SAV",id:"319348207064"},
+  {n:"East Shore Drive",id:"308886777528"},
+  {n:"Echoes of Wahoo",id:"324881375546"},
+  {n:"EPG Powell",id:"267205941261"},
+  {n:"Evans 301 Outparcel",id:"249775175716"},
+  {n:"Fernick 52",id:"274183132702"},
+  {n:"Finley Shady Hills",id:"280919852601"},
+  {n:"Fitz Farms",id:"319349073220"},
+  {n:"Forest Oaks Basham",id:"365592157503"},
+  {n:"Ft. Myers Commercial",id:"244352915183"},
+  {n:"Gandy Retail",id:"354850828478",subs:[{n:"Aerials",id:"354850684459"},{n:"Contract",id:"370028550204"},{n:"DD",id:"354851253378"},{n:"Listing Agmt",id:"354852563991"},{n:"Offers",id:"359463352792"},{n:"OM",id:"354851449259"}]},
+  {n:"Garrison Woods",id:"171256227423"},
+  {n:"Genesee Multifamily",id:"367754624870"},
+  {n:"Geraci Dale Mabry & Van Dyke - Retail Land",id:"171256817386"},
+  {n:"Gibsonton Drive Retail Parcel",id:"341545871528"},
+  {n:"Gilbert Dade City",id:"171257002063"},
+  {n:"Grade Tract 5",id:"367204120784"},
+  {n:"Greenfield Industrial",id:"331775771924"},
+  {n:"Haines City MF",id:"354137631770"},
+  {n:"Hampton Lakes - 0.93 ac",id:"171256459382"},
+  {n:"Handcart Oconnor",id:"205914732593"},
+  {n:"Harbor Sunsets",id:"285013564163"},
+  {n:"Harborview DRI 653.11 acres",id:"171257251277"},
+  {n:"Hays & Hudson Retail",id:"366372208521"},
+  {n:"HFO Alderman",id:"325432276622"},
+  {n:"HFO Boyette",id:"247083075778"},
+  {n:"HFO Muncy",id:"308393154082"},
+  {n:"HFO Parsons",id:"344285649306"},
+  {n:"HFO Sun City",id:"348097578801"},
+  {n:"HFO Wimauma Grove",id:"347216896558"},
+  {n:"Highview Lentz",id:"171256704981"},
+  {n:"Hillandale Reserve",id:"205477622808"},
+  {n:"Hoover- Buyer Rep",id:"362708433004"},
+  {n:"HP2 Lake Placid",id:"313583457079"},
+  {n:"Hudson Porter:Blackwell",id:"319347875844"},
+  {n:"Hudson Riebau",id:"321379991890"},
+  {n:"JLM Contracts",id:"319349780518"},
+  {n:"Jones Gordon 301",id:"171254980848"},
+  {n:"Jones TECO",id:"285502118219"},
+  {n:"Jordan Creek",id:"319321251654"},
+  {n:"Kathleen Rd I-4",id:"283387840457"},
+  {n:"Kenton Commercial (Sampson Owned)",id:"344992084354"},
+  {n:"Kenton TH (Michel)",id:"272477845929"},
+  {n:"King Lake-Longbranch",id:"198023160318"},
+  {n:"Kings Mill 2018",id:"171256453066"},
+  {n:"Kokolakis Crystal River",id:"308078833210"},
+  {n:"Kokolakis Hudson",id:"307860454914"},
+  {n:"Kokolakis SR 52",id:"307862339575"},
+  {n:"Kokolakis Tarpon",id:"307858739188"},
+  {n:"Kokolakis Tarpon copy",id:"355421337333"},
+  {n:"Kokolakis Tarpon copy 2",id:"355422167188"},
+  {n:"Kokolakis Weekie Wachee",id:"307861807113"},
+  {n:"Kossik Kennedy ZH",id:"250979296103"},
+  {n:"Lake Alfred Commercial",id:"171257332816"},
+  {n:"Lakeland Hills Synergy",id:"171257079507"},
+  {n:"Lewis Landfill",id:"261478479774",subs:[{n:"Aerial Photos",id:"261480419585"},{n:"Due Diligence 2024",id:"263942958277"},{n:"Eshenbaugh Report Photo",id:"282528291704"},{n:"Listing AGMT",id:"263050137235"},{n:"Notes and Research",id:"326758720799"},{n:"Offers",id:"269177598629"},{n:"Old Contracts",id:"335792875023"},{n:"Package",id:"313222545459"},{n:"Williams Road Land Fill",id:"171260211495"},{n:"WREP Contract",id:"347736423746"}]},
+  {n:"Lewis M Parcel",id:"262579748628"},
+  {n:"Little Road Office Property",id:"336474157388"},
+  {n:"Livingston Major Estate",id:"332073512485"},
+  {n:"Livingston MFM",id:"345372477585"},
+  {n:"Livingston SNS",id:"345375410369"},
+  {n:"Long Lake - Geraci",id:"171256754545"},
+  {n:"Lorraine Commercial",id:"342499259914"},
+  {n:"Lorraine Road",id:"347391661240"},
+  {n:"Majestic Oaks - 425 ac",id:"171257038789"},
+  {n:"Marion Ranch Commercial",id:"290577817703"},
+  {n:"Maydell Obba",id:"312853773380"},
+  {n:"Maydell- George",id:"312855802912"},
+  {n:"McCourt Barnes 0.22",id:"319347813141"},
+  {n:"McCourt Barnes 0.87",id:"319347313819"},
+  {n:"McMullen Booth TH Site",id:"315874179899"},
+  {n:"McMullen Loop - Riverview",id:"262339563667"},
+  {n:"Mercers Ferney",id:"371952207781"},
+  {n:"Metro Mariposa 2020",id:"367720244423"},
+  {n:"Metro Seaire Apts",id:"171257184667"},
+  {n:"Miller FL Homes & Cypress Creek Corp",id:"171256788511"},
+  {n:"Moccasin Wallow Holdings",id:"310466879904"},
+  {n:"Moon Lake MF 2024",id:"270509075406"},
+  {n:"Nexmetro Independent Day Schools",id:"319923592078"},
+  {n:"Oakwood Ranch",id:"297574552333"},
+  {n:"Ocala BTR - Highway 200 & I-75 copy",id:"219755613457"},
+  {n:"Old Florida Ranch",id:"191635592160"},
+  {n:"Old Polk City Lake Alfred",id:"296530513825"},
+  {n:"Old Ranch Road Estates Utah",id:"326023525798"},
+  {n:"Outlaw Reserve",id:"267016014017"},
+  {n:"Outlaw Ridge Lots",id:"336521230860"},
+  {n:"Palm River Leung",id:"299583431669",subs:[{n:"4811 Palm River Rd Tampa Aerials",id:"299583174374"},{n:"DD",id:"311760913657"},{n:"Dead BMC Contract",id:"352185051971"},{n:"Listing AGMT",id:"300900013988"},{n:"Offers",id:"351765486835"},{n:"OM",id:"300900128736"}]},
+  {n:"Palmetto Business 41",id:"321851603946"},
+  {n:"Panacea Apartments",id:"171257203400"},
+  {n:"Pine Cabin Road",id:"254510958350"},
+  {n:"Port Manatee Industrial",id:"368824124735"},
+  {n:"Powe 23rd Ave 2025",id:"300916221218"},
+  {n:"Powe Bridgeprep",id:"310971321571"},
+  {n:"Powe Lake 2024",id:"337872136651"},
+  {n:"Powell 41 Brooksville",id:"315927515831"},
+  {n:"Powell Road - Townhomes",id:"265644417450"},
+  {n:"Pursuit Clearwater",id:"319925291164"},
+  {n:"Ripa 52 Groves (Sandridge)",id:"347206257166",subs:[{n:"Listing Agmt",id:"347206222890"}]},
+  {n:"Ripa Sandrige 52 Groves",id:"255987863214"},
+  {n:"Rood 579 Wimauma - 235 ac",id:"344231322981"},
+  {n:"Ruskin Patel Apartments",id:"252162769856"},
+  {n:"Ruskin Shell Point",id:"247630852085"},
+  {n:"sabal park retail (Sampson Owned)",id:"338024098917"},
+  {n:"Saffold Packinghouse",id:"284533552586"},
+  {n:"Sanctuary Farms Frontage",id:"251316239906"},
+  {n:"Sebring Apartment Site",id:"294086841085"},
+  {n:"Shops at Meres",id:"171257240390"},
+  {n:"Sierra Farms Axiom",id:"332295654972"},
+  {n:"Siesta Sunset",id:"331753216498"},
+  {n:"Silverstein Ranch",id:"299542314564"},
+  {n:"Skyway Marina Townhomes",id:"289741400578"},
+  {n:"Softwind Lane Dorsett",id:"223629623390"},
+  {n:"Southcreek Commercial-Orsi:Hills",id:"198762041884"},
+  {n:"SR 33 Commercial - Lots 3-10",id:"171256356314"},
+  {n:"SR 44 & CR 229",id:"309950390389"},
+  {n:"SR 50 & Cobb Rd - GBI - 33.2 ac",id:"171255454700"},
+  {n:"SR 50 & Remington",id:"309620711599"},
+  {n:"SR 52 Hays",id:"250508749258",subs:[{n:"2025 SR 52 & Hays Rd Aerials",id:"329993560769"},{n:"Edited Aerials",id:"251003387153"},{n:"Eshenbaugh Report Photo",id:"282526670162"},{n:"Info from Seller",id:"257970167240"},{n:"Listing Agreement",id:"250505595966"},{n:"Package",id:"258164982332"},{n:"Proposal",id:"250508175743"},{n:"SR 52 and Hays Rd-Aerials",id:"250839232223"}]},
+  {n:"St Pete Development Site",id:"309417443290"},
+  {n:"Sumner 57",id:"351574297639"},
+  {n:"Sunhill Spring Hill",id:"367724281652",subs:[{n:"2026 Aerials and VT",id:"367724173397"},{n:"DD",id:"365970038324"},{n:"Edited Aerials-Use These",id:"367727029930"},{n:"Info from Owner",id:"367725695610"},{n:"Listing AGMT",id:"365970693322"},{n:"Marketing Flyer",id:"367726388581"},{n:"OM",id:"367724024653"},{n:"Photos",id:"367724110872"},{n:"Proposal",id:"367725606750"}]},
+  {n:"Tampa Tank",id:"283686129251"},
+  {n:"Teco Rd Ruskin",id:"284381114186"},
+  {n:"The Banyans- 58 Finished Lots",id:"171256575278"},
+  {n:"Thono T",id:"289266686356"},
+  {n:"Trailhead Blue Springs",id:"322274942231"},
+  {n:"Twisted Oaks MF Kolter",id:"196883241983"},
+  {n:"Twisted Turtle Townhomes",id:"252132838884"},
+  {n:"Urbanek 674",id:"316996830349"},
+  {n:"US 19 & Sea Pines",id:"261925938929"},
+  {n:"US 301 & Amsterdam - Ellenton",id:"245311103533"},
+  {n:"US 301 & Courtney Palms",id:"175787755695"},
+  {n:"US 41 & US 19 Interchange",id:"339625355503"},
+  {n:"US 41 Lake Thomas",id:"285690177331"},
+  {n:"Wellen Park - ALF",id:"347216428389"},
+  {n:"Wildwood 20 copy",id:"310293238915"},
+  {n:"Windsong Commercial",id:"319029743448"}
+];
+
+// --- FUZZY MATCHING ---
+function normalize(s) {
+  return s.toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function matchScore(dealName, folderName) {
+  const d = normalize(dealName);
+  const f = normalize(folderName);
+  // Exact match
+  if (d === f) return 100;
+  // One contains the other
+  if (f.includes(d) || d.includes(f)) return 90;
+
+  const dWords = d.split(' ').filter(w => w.length > 1);
+  const fWords = f.split(' ').filter(w => w.length > 1);
+
+  // Count how many deal words appear in folder name
+  let hits = 0;
+  for (const w of dWords) {
+    if (fWords.some(fw => fw.includes(w) || w.includes(fw))) hits++;
+  }
+  const ratio = dWords.length > 0 ? hits / dWords.length : 0;
+
+  // Reverse: folder words in deal name
+  let rHits = 0;
+  for (const w of fWords) {
+    if (dWords.some(dw => dw.includes(w) || w.includes(dw))) rHits++;
+  }
+  const rRatio = fWords.length > 0 ? rHits / fWords.length : 0;
+
+  const score = Math.max(ratio, rRatio) * 80;
+  // Bonus for multiple word matches
+  if (hits >= 2) return score + 10;
+  return score;
+}
+
+function findBestMatch(dealName) {
+  let best = null;
+  let bestScore = 0;
+  for (const folder of BOX_FOLDERS) {
+    const s = matchScore(dealName, folder.n);
+    if (s > bestScore) {
+      bestScore = s;
+      best = folder;
+    }
+  }
+  return bestScore >= 50 ? { folder: best, score: bestScore } : null;
+}
+
+// --- CATEGORY MAPPING for Box subfolders ---
+function boxSubToCategory(name) {
+  const n = name.toLowerCase();
+  if (n.includes('contract') || n.includes('agmt') || n.includes('agreement') || n.includes('listing')) return 'Contract';
+  if (n.includes('dd') || n.includes('due diligence') || n.includes('diligence')) return 'Inspection';
+  if (n.includes('offer')) return 'Contract';
+  if (n.includes('aerial') || n.includes('photo') || n.includes('drone') || n.includes('vt')) return 'Photo';
+  if (n.includes('survey') || n.includes('title')) return 'Title';
+  if (n.includes('package') || n.includes('om') || n.includes('flyer') || n.includes('marketing')) return 'Financial';
+  if (n.includes('zoning') || n.includes('permit')) return 'Permit';
+  if (n.includes('proposal')) return 'Appraisal';
+  if (n.includes('insurance')) return 'Insurance';
+  return 'Other';
+}
+
+// --- BOX SYNC: inject Box doc links into deals ---
+function syncBoxDocuments() {
+  let synced = 0;
+  let matched = 0;
+
+  deals.forEach(deal => {
+    if (!deal.documents) deal.documents = [];
+    // Skip if already synced
+    if (deal._boxSynced) return;
+
+    const match = findBestMatch(deal.address || '');
+    if (!match) return;
+    matched++;
+
+    const folder = match.folder;
+    const boxUrl = 'https://app.box.com/folder/' + folder.id;
+
+    // Add main folder link
+    deal.documents.push({
+      id: 'box_' + folder.id,
+      name: folder.n + ' (Box Folder)',
+      originalName: folder.n,
+      category: 'Other',
+      boxUrl: boxUrl,
+      boxFolderId: folder.id,
+      isBoxLink: true,
+      addedAt: new Date().toISOString()
+    });
+    synced++;
+
+    // Add subfolder links if we have them
+    if (folder.subs) {
+      folder.subs.forEach(sub => {
+        deal.documents.push({
+          id: 'box_' + sub.id,
+          name: sub.n,
+          originalName: sub.n,
+          category: boxSubToCategory(sub.n),
+          boxUrl: 'https://app.box.com/folder/' + sub.id,
+          boxFolderId: sub.id,
+          isBoxLink: true,
+          addedAt: new Date().toISOString()
+        });
+        synced++;
+      });
+    }
+
+    deal._boxSynced = true;
+    deal._boxFolderName = folder.n;
+    deal._boxFolderId = folder.id;
+    deal._boxMatchScore = match.score;
+  });
+
+  if (synced > 0) {
+    save();
+    showToast(`Synced ${synced} Box documents across ${matched} deals`);
+  }
+  return { synced, matched };
+}
+
+// --- Update downloadDoc to handle Box links ---
+const _origDownloadDoc = downloadDoc;
+downloadDoc = function(dealId, docIdx) {
+  const deal = deals.find(d => d.id === dealId);
+  if (!deal || !deal.documents) return;
+  const doc = deal.documents[docIdx];
+  if (doc.isBoxLink && doc.boxUrl) {
+    window.open(doc.boxUrl, '_blank');
+    return;
+  }
+  _origDownloadDoc(dealId, docIdx);
+};
+
+// --- Enhanced render with Box document support ---
+render = function() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+
+  // Exclude closed-out deals (Sold and Dead Deals) from the top-of-page stats
+  const EXCLUDED_STAGES = ['sold','dead_deals'];
+  const activeDeals = deals.filter(d => !EXCLUDED_STAGES.includes(d.stage));
+  let totalDeals = activeDeals.length;
+  let totalRevenue = activeDeals.reduce((s, d) => s + (d.revenue || 0), 0);
+
+  // Under-contract revenue: projected 3% commission on sales price for deals
+  // actively under contract (Due Diligence, Rezoning, Permitting, Closing)
+  const UNDER_CONTRACT_STAGES = ['due_diligence','rezoning','permitting','closing'];
+  const underContractRevenue = deals
+    .filter(d => UNDER_CONTRACT_STAGES.includes(d.stage))
+    .reduce((s, d) => s + (d.price || 0) * 0.03, 0);
+
+  document.getElementById('totalDeals').textContent = totalDeals;
+  document.getElementById('totalRevenue').textContent = formatMoney(totalRevenue);
+  document.getElementById('underContractRevenue').textContent = formatMoney(underContractRevenue);
+
+  STAGES.forEach(stage => {
+    const stageDeals = deals.filter(d => d.stage === stage.id);
+    const stageRevenue = stageDeals.reduce((s, d) => s + (d.revenue || 0), 0);
+
+    const col = document.createElement('div');
+    col.className = 'column';
+    col.innerHTML = `
+      <div class="column-header">
+        <div class="column-title">
+          <span style="width:8px;height:8px;border-radius:50%;background:${stage.color};display:inline-block"></span>
+          ${stage.label}
+          <span class="column-count">${stageDeals.length}</span>
+        </div>
+        <span class="column-revenue">${stageDeals.length ? formatMoney(stageRevenue) : ''}</span>
+      </div>
+      <div class="column-body" data-stage="${stage.id}"></div>
+      <div class="add-card-btn" onclick="openModal('${stage.id}')">+ Add Deal</div>
+    `;
+
+    const body = col.querySelector('.column-body');
+    body.addEventListener('dragover', e => { e.preventDefault(); body.classList.add('drag-over'); });
+    body.addEventListener('dragleave', () => body.classList.remove('drag-over'));
+    body.addEventListener('drop', e => {
+      e.preventDefault();
+      body.classList.remove('drag-over');
+      if (dragDealId) {
+        const deal = deals.find(d => d.id === dragDealId);
+        if (deal && deal.stage !== stage.id) {
+          deal.stage = stage.id;
+          save();
+          showToast('Moved to ' + stage.label);
+          fireStageAutomations(deal, stage.id);
+        }
+      }
+    });
+
+    if (stageDeals.length === 0) {
+      body.innerHTML = '<div class="empty-state">Drag deals here</div>';
+    } else {
+      stageDeals.forEach(deal => {
+        const card = document.createElement('div');
+        card.className = 'deal-card';
+        card.draggable = true;
+        card.addEventListener('dragstart', () => { dragDealId = deal.id; card.classList.add('dragging'); });
+        card.addEventListener('dragend', () => { dragDealId = null; card.classList.remove('dragging'); });
+
+        let datesHtml = '';
+        if (deal.offerDate) datesHtml += '<span>Due Diligence: ' + formatDate(deal.offerDate) + '</span>';
+        if (deal.closeDate) datesHtml += '<span>Close: ' + formatDate(deal.closeDate) + '</span>';
+
+        // Build documents section with Box support
+        const docs = deal.documents || [];
+        let docsHtml = '';
+        if (docs.length > 0) {
+          const boxDocs = docs.filter(d => d.isBoxLink);
+          const localDocs = docs.filter(d => !d.isBoxLink);
+
+          const docItems = docs.map((doc, idx) => {
+            const isBox = doc.isBoxLink;
+            const icon = isBox ? '&#128230;' : (CAT_ICONS[doc.category] || '&#128206;');
+            const actionBtn = isBox
+              ? '<button class="doc-item-btn" onclick="event.stopPropagation();downloadDoc(\'' + deal.id + '\',' + idx + ')" title="Open in Box">&#8599;</button>'
+              : '<button class="doc-item-btn" onclick="event.stopPropagation();downloadDoc(\'' + deal.id + '\',' + idx + ')" title="Download">&#8615;</button>';
+
+            return '<div class="doc-item' + (isBox ? ' box-linked' : '') + '">' +
+              '<span class="doc-item-icon">' + icon + '</span>' +
+              '<div class="doc-item-info">' +
+                '<div class="doc-item-name" title="' + doc.name + '">' + doc.name + '</div>' +
+                '<div class="doc-item-cat">' + doc.category + (isBox ? '' : (doc.size ? ' · ' + formatFileSize(doc.size) : '')) + '</div>' +
+              '</div>' +
+              (isBox ? '<span class="box-badge">BOX</span>' : '') +
+              '<div class="doc-item-actions">' +
+                actionBtn +
+                '<button class="doc-item-btn del" onclick="event.stopPropagation();deleteDoc(\'' + deal.id + '\',' + idx + ')" title="Remove">&times;</button>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+
+          docsHtml = '<div class="deal-card-docs">' +
+            '<div class="docs-toggle" onclick="event.stopPropagation();toggleDocs(this)">' +
+              '<span class="doc-icon">&#128206;</span> Documents ' +
+              '<span class="doc-count">' + docs.length + '</span>' +
+              (boxDocs.length > 0 ? ' <span class="box-badge">BOX</span>' : '') +
+              '<span class="chevron">&#9656;</span>' +
+            '</div>' +
+            '<div class="docs-list">' + docItems +
+              '<button class="docs-add-btn" onclick="event.stopPropagation();openDocModal(\'' + deal.id + '\')">+ Add Document</button>' +
+            '</div>' +
+          '</div>';
+        } else {
+          docsHtml = '<div class="deal-card-docs">' +
+            '<button class="docs-add-btn" onclick="event.stopPropagation();openDocModal(\'' + deal.id + '\')" style="margin-top:0">&#128206; Add Document</button>' +
+          '</div>';
+        }
+
+        card.innerHTML =
+          '<div class="deal-card-actions">' +
+            '<button class="icon-btn" onclick="openModal(null,\'' + deal.id + '\')" title="Edit">&#9998;</button>' +
+            '<button class="icon-btn delete" onclick="deleteDeal(\'' + deal.id + '\')" title="Delete">&times;</button>' +
+          '</div>' +
+          '<div class="deal-card-address">' + (deal.address || 'Untitled Deal') + '</div>' +
+          '<div class="deal-card-meta">' +
+            (deal.price ? '<span class="tag tag-price">' + formatMoney(deal.price) + '</span>' : '') +
+            (deal.revenue ? '<span class="tag tag-revenue">' + formatMoney(deal.revenue) + '</span>' : '') +
+          '</div>' +
+          '<div class="deal-card-dates">' + datesHtml + '</div>' +
+          (deal.notes ? '<div style="font-size:11px;color:var(--text-dim);margin-top:6px;font-style:italic">' + deal.notes + '</div>' : '') +
+          docsHtml;
+
+        body.appendChild(card);
+      });
+    }
+
+    board.appendChild(col);
+  });
+};
+
+// ============================================================
+// STAGE AUTOMATIONS
+// ============================================================
+
+// Sensible real-estate defaults. Edit in the Automations modal;
+// custom settings are saved per-browser in localStorage.
+const DEFAULT_AUTOMATIONS = {
+  proposals_todo: [
+    { type: 'toast', message: 'Research comps and prepare proposal packet for {address}' }
+  ],
+  proposal: [
+    { type: 'toast', message: 'Proposal submitted for {address} — log delivery date' },
+    { type: 'calendar', title: 'Follow up on proposal: {address}', daysOffset: 7, description: 'Proposal at {address} — price {price}, projected revenue {revenue}. Follow up with owner.' },
+    { type: 'email', to: '', subject: 'Proposal follow-up — {address}', body: 'Hi,\n\nFollowing up on the proposal I sent for {address}. Let me know if you have any questions or if we can discuss next steps.\n\nThanks,\nRyan' }
+  ],
+  listing: [
+    { type: 'toast', message: 'Confirm listing is live on MLS and marketing channels for {address}' },
+    { type: 'add_note', note: 'Listing stage entered.' },
+    { type: 'populate_docx', templateId: 'listing_agreement', filename: 'ListingAgreement_{address}' },
+    { type: 'create_drive_folder', folderName: '{address}', parentId: '', openAfter: true },
+    { type: 'calendar', title: 'Review listing performance: {address}', daysOffset: 14, description: 'Check views, leads, and showings for the {address} listing.' }
+  ],
+  loi: [
+    { type: 'toast', message: 'LOI on {address} — engage attorney and order title search' },
+    { type: 'add_note', note: 'LOI stage entered — attorney engaged, title search ordered.' },
+    { type: 'email', to: '', subject: 'LOI received — {address}', body: 'Team,\n\nWe have an LOI on {address} at {price}. Please begin:\n- Title search\n- Survey\n- Preliminary due diligence checklist\n\nTargeted close: {close_date}\n\nThanks,\nRyan' },
+    { type: 'calendar', title: 'LOI response deadline: {address}', daysOffset: 5, description: 'LOI on {address} expires — confirm counter or acceptance.' },
+    { type: 'create_docx', filename: 'LOI_{address}', title: 'Letter of Intent — {address}', body: 'Date: {offer_date}\n\nRe: Letter of Intent for {address}\n\nTo Whom It May Concern,\n\nThis Letter of Intent ("LOI") sets forth the principal terms under which Ryan ("Buyer") proposes to acquire the property located at {address} ("Property").\n\n1. Purchase Price: {price}\n2. Projected Revenue: {revenue}\n3. Target Closing Date: {close_date}\n4. Due Diligence Period: 30 days from full execution of LOI\n5. Earnest Money: To be deposited within 3 business days of execution\n\nThis LOI is non-binding except for the confidentiality and exclusivity provisions. A definitive purchase and sale agreement will be drafted upon mutual acceptance.\n\nNotes:\n{notes}\n\nSincerely,\nRyan' },
+    { type: 'create_drive_folder', folderName: '{address} — LOI Docs', parentId: '', openAfter: true }
+  ],
+  due_diligence: [
+    { type: 'toast', message: 'DD started on {address} — schedule inspections & environmental' },
+    { type: 'add_note', note: 'Due diligence period started.' },
+    { type: 'email', to: '', subject: 'Order title commitment & survey — {address}', body: 'Hello,\n\nPlease order the title commitment and boundary survey for {address} (purchase price {price}).\n\nTarget close date: {close_date}\n\nThanks,\nRyan' },
+    { type: 'calendar', title: 'Due diligence expires: {address}', daysOffset: 30, description: 'Final day of DD period for {address}. Confirm go/no-go before EOD.' },
+    { type: 'schedule_meeting', title: 'Site visit: {address}', attendees: '', daysOffset: 7, startTime: '10:00', durationMinutes: 90, location: '{address}', description: 'Walk the property, take photos, note conditions for {address}.' }
+  ],
+  rezoning: [
+    { type: 'toast', message: 'Rezoning stage on {address} — prepare application packet' },
+    { type: 'email', to: '', subject: 'Engage land use attorney — {address}', body: 'Hi,\n\nWe are moving {address} into rezoning. Please begin the zoning application, including neighbor notification and staff review prep.\n\nThanks,\nRyan' },
+    { type: 'calendar', title: 'Pre-app meeting: {address}', daysOffset: 14, description: 'Planning department pre-application meeting for {address}.' }
+  ],
+  permitting: [
+    { type: 'toast', message: 'Permitting on {address} — confirm site plan submittal' },
+    { type: 'email', to: '', subject: 'Permit application — {address}', body: 'Hi,\n\n{address} has entered permitting. Please submit the site plan and building permit applications.\n\nTarget close: {close_date}\n\nThanks,\nRyan' },
+    { type: 'calendar', title: 'Permit review follow-up: {address}', daysOffset: 21, description: 'Check status of permits for {address} with reviewer.' }
+  ],
+  closing: [
+    { type: 'toast', message: 'Closing on {address} — confirm wire instructions & final walkthrough' },
+    { type: 'add_note', note: 'Entered closing — wire instructions confirmed.' },
+    { type: 'email', to: '', subject: 'Closing checklist — {address}', body: 'Team,\n\n{address} is scheduled to close on {close_date}.\n\nAction items:\n- Confirm wire instructions\n- Final walkthrough\n- Insurance binder\n- Closing statement review\n\nThanks,\nRyan' },
+    { type: 'calendar', title: 'Closing: {address}', daysOffset: 30, description: 'Closing for {address} — price {price}, projected revenue {revenue}.' },
+    { type: 'create_drive_folder', folderName: '{address} — Closing Docs', parentId: '', openAfter: true }
+  ],
+  sold: [
+    { type: 'toast', message: '{address} closed! Archive deal file and log commission' },
+    { type: 'add_note', note: 'Deal closed — sale finalized.' },
+    { type: 'email', to: '', subject: 'Thank you — {address}', body: 'Hi,\n\nThanks so much for working with us on {address}. It was a pleasure — please let me know if we can help with anything else.\n\nBest,\nRyan' },
+    { type: 'cancel_calendar', title: 'Due diligence expires: {address}', description: 'DD reminder no longer needed — deal closed.' }
+  ],
+  dead_deals: [
+    { type: 'toast', message: '{address} moved to Dead Deals — archive notes & flag for reactivation' },
+    { type: 'add_note', note: 'Marked dead — reason TBD.' },
+    { type: 'email', to: '', subject: 'Keeping in touch — {address}', body: 'Hi,\n\nWanted to leave the door open on {address}. If circumstances change, I would love to revisit a conversation.\n\nBest,\nRyan' },
+    { type: 'cancel_calendar', title: 'LOI response deadline: {address}', description: 'Deal dead — cancelling LOI deadline reminder.' }
+  ]
+};
+
+let stageAutomations = loadAutomations();
+let currentAutoStage = 'proposals_todo';
+
+function loadAutomations() {
+  try {
+    const raw = localStorage.getItem('re_stage_automations');
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_AUTOMATIONS));
+}
+function saveAutomations() {
+  localStorage.setItem('re_stage_automations', JSON.stringify(stageAutomations));
+}
+function resetAutomationsToDefaults() {
+  if (!confirm('Reset all stage automations to defaults? Your custom edits will be lost.')) return;
+  stageAutomations = JSON.parse(JSON.stringify(DEFAULT_AUTOMATIONS));
+  saveAutomations();
+  renderAutomationsModal();
+  showToast('Automations reset to defaults');
+}
+
+// --- Token replacement ---
+function applyTokens(str, deal) {
+  if (!str) return '';
+  const stageLabel = (STAGES.find(s => s.id === deal.stage) || {}).label || deal.stage;
+  return String(str)
+    .replace(/\{address\}/g, deal.address || '')
+    .replace(/\{price\}/g, deal.price ? formatMoney(deal.price) : '')
+    .replace(/\{revenue\}/g, deal.revenue ? formatMoney(deal.revenue) : '')
+    .replace(/\{close_date\}/g, deal.closeDate || deal.close_date || '')
+    .replace(/\{offer_date\}/g, deal.offerDate || deal.offer_date || '')
+    .replace(/\{notes\}/g, deal.notes || '')
+    .replace(/\{stage\}/g, stageLabel);
+}
+
+// --- Modal: open / close / render ---
+function openAutomationsModal() {
+  document.getElementById('autoModalOverlay').classList.add('open');
+  renderAutomationsModal();
+  if (typeof updateDriveStatusUI === 'function') updateDriveStatusUI();
+}
+function closeAutomationsModal() {
+  document.getElementById('autoModalOverlay').classList.remove('open');
+}
+function renderAutomationsModal() {
+  const nav = document.getElementById('autoStageNav');
+  nav.innerHTML = STAGES.map(s => {
+    const count = (stageAutomations[s.id] || []).length;
+    return `<button class="${s.id === currentAutoStage ? 'active' : ''}" onclick="selectAutoStage('${s.id}')">${s.label}<span class="count">${count}</span></button>`;
+  }).join('');
+
+  const rules = stageAutomations[currentAutoStage] || [];
+  const wrap = document.getElementById('autoRules');
+  if (rules.length === 0) {
+    wrap.innerHTML = '<div class="auto-empty">No automations for this stage. Use the buttons below to add one.</div>';
+    return;
+  }
+  wrap.innerHTML = rules.map((rule, idx) => renderRuleRow(rule, idx)).join('');
+}
+function selectAutoStage(stageId) {
+  currentAutoStage = stageId;
+  renderAutomationsModal();
+}
+function renderRuleRow(rule, idx) {
+  const typeSelect = `
+    <select onchange="updateAutomation(${idx}, 'type', this.value)">
+      <option value="toast" ${rule.type==='toast'?'selected':''}>Toast Notification</option>
+      <option value="email" ${rule.type==='email'?'selected':''}>Email Draft</option>
+      <option value="calendar" ${rule.type==='calendar'?'selected':''}>Calendar Event</option>
+      <option value="schedule_meeting" ${rule.type==='schedule_meeting'?'selected':''}>Schedule Meeting</option>
+      <option value="cancel_calendar" ${rule.type==='cancel_calendar'?'selected':''}>Cancel Calendar Event</option>
+      <option value="populate_docx" ${rule.type==='populate_docx'?'selected':''}>Fill Word Template</option>
+      <option value="create_docx" ${rule.type==='create_docx'?'selected':''}>Create Word Document (blank)</option>
+      <option value="create_drive_folder" ${rule.type==='create_drive_folder'?'selected':''}>Create Google Drive Folder</option>
+      <option value="drive_upload" ${rule.type==='drive_upload'?'selected':''}>Open Google Drive</option>
+      <option value="add_note" ${rule.type==='add_note'?'selected':''}>Add Note to Deal</option>
+    </select>`;
+  let fields = '';
+  if (rule.type === 'toast') {
+    fields = `
+      <label>Message</label>
+      <input type="text" value="${escapeAttr(rule.message || '')}" oninput="updateAutomation(${idx}, 'message', this.value)">
+    `;
+  } else if (rule.type === 'email') {
+    fields = `
+      <div class="row-2">
+        <div>
+          <label>To (optional)</label>
+          <input type="text" value="${escapeAttr(rule.to || '')}" placeholder="leave blank to fill in later" oninput="updateAutomation(${idx}, 'to', this.value)">
+        </div>
+        <div>
+          <label>Subject</label>
+          <input type="text" value="${escapeAttr(rule.subject || '')}" oninput="updateAutomation(${idx}, 'subject', this.value)">
+        </div>
+      </div>
+      <label>Body</label>
+      <textarea oninput="updateAutomation(${idx}, 'body', this.value)">${escapeHtml(rule.body || '')}</textarea>
+    `;
+  } else if (rule.type === 'calendar') {
+    fields = `
+      <div class="row-2">
+        <div>
+          <label>Event Title</label>
+          <input type="text" value="${escapeAttr(rule.title || '')}" oninput="updateAutomation(${idx}, 'title', this.value)">
+        </div>
+        <div>
+          <label>Days From Now</label>
+          <input type="number" value="${rule.daysOffset || 0}" oninput="updateAutomation(${idx}, 'daysOffset', parseInt(this.value)||0)">
+        </div>
+      </div>
+      <label>Description</label>
+      <textarea oninput="updateAutomation(${idx}, 'description', this.value)">${escapeHtml(rule.description || '')}</textarea>
+    `;
+  } else if (rule.type === 'schedule_meeting') {
+    fields = `
+      <div class="row-2">
+        <div>
+          <label>Meeting Title</label>
+          <input type="text" value="${escapeAttr(rule.title || '')}" oninput="updateAutomation(${idx}, 'title', this.value)">
+        </div>
+        <div>
+          <label>Attendees (comma-separated emails)</label>
+          <input type="text" value="${escapeAttr(rule.attendees || '')}" placeholder="alice@x.com, bob@y.com" oninput="updateAutomation(${idx}, 'attendees', this.value)">
+        </div>
+      </div>
+      <div class="row-2">
+        <div>
+          <label>Days From Now</label>
+          <input type="number" value="${rule.daysOffset || 0}" oninput="updateAutomation(${idx}, 'daysOffset', parseInt(this.value)||0)">
+        </div>
+        <div>
+          <label>Start Time (HH:MM, 24h)</label>
+          <input type="text" value="${escapeAttr(rule.startTime || '10:00')}" placeholder="10:00" oninput="updateAutomation(${idx}, 'startTime', this.value)">
+        </div>
+      </div>
+      <div class="row-2">
+        <div>
+          <label>Duration (minutes)</label>
+          <input type="number" value="${rule.durationMinutes || 60}" oninput="updateAutomation(${idx}, 'durationMinutes', parseInt(this.value)||60)">
+        </div>
+        <div>
+          <label>Location / Link</label>
+          <input type="text" value="${escapeAttr(rule.location || '')}" placeholder="Address, Zoom link, etc." oninput="updateAutomation(${idx}, 'location', this.value)">
+        </div>
+      </div>
+      <label>Description / Agenda</label>
+      <textarea oninput="updateAutomation(${idx}, 'description', this.value)">${escapeHtml(rule.description || '')}</textarea>
+    `;
+  } else if (rule.type === 'cancel_calendar') {
+    fields = `
+      <label>Event Title to Cancel <span style="color:var(--text-dim);font-weight:400">(must match the title used when the event was created)</span></label>
+      <input type="text" value="${escapeAttr(rule.title || '')}" oninput="updateAutomation(${idx}, 'title', this.value)">
+      <label>Cancellation Note (optional)</label>
+      <textarea oninput="updateAutomation(${idx}, 'description', this.value)">${escapeHtml(rule.description || '')}</textarea>
+    `;
+  } else if (rule.type === 'create_docx') {
+    fields = `
+      <div class="row-2">
+        <div>
+          <label>Filename (no extension)</label>
+          <input type="text" value="${escapeAttr(rule.filename || '')}" placeholder="LOI_{address}" oninput="updateAutomation(${idx}, 'filename', this.value)">
+        </div>
+        <div>
+          <label>Document Title (heading)</label>
+          <input type="text" value="${escapeAttr(rule.title || '')}" placeholder="Letter of Intent — {address}" oninput="updateAutomation(${idx}, 'title', this.value)">
+        </div>
+      </div>
+      <label>Body (separate paragraphs with a blank line)</label>
+      <textarea style="min-height:120px" oninput="updateAutomation(${idx}, 'body', this.value)">${escapeHtml(rule.body || '')}</textarea>
+    `;
+  } else if (rule.type === 'populate_docx') {
+    const tplOpts = Object.entries(EMBEDDED_TEMPLATES).map(([k,t]) =>
+      `<option value="${k}" ${rule.templateId===k?'selected':''}>${escapeHtml(t.name)}</option>`).join('');
+    fields = `
+      <div class="row-2">
+        <div>
+          <label>Template</label>
+          <select onchange="updateAutomation(${idx}, 'templateId', this.value)">${tplOpts}</select>
+        </div>
+        <div>
+          <label>Filename (no extension)</label>
+          <input type="text" value="${escapeAttr(rule.filename || '')}" placeholder="ListingAgreement_{address}" oninput="updateAutomation(${idx}, 'filename', this.value)">
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:6px">When fired, you'll get a fill-in form pre-populated from the deal. Last entered values persist per deal.</div>
+    `;
+  } else if (rule.type === 'create_drive_folder') {
+    fields = `
+      <div class="row-2">
+        <div>
+          <label>Folder Name (template)</label>
+          <input type="text" value="${escapeAttr(rule.folderName || '')}" placeholder="{address}" oninput="updateAutomation(${idx}, 'folderName', this.value)">
+        </div>
+        <div>
+          <label>Parent Folder ID (optional)</label>
+          <input type="text" value="${escapeAttr(rule.parentId || '')}" placeholder="leave blank for My Drive root" oninput="updateAutomation(${idx}, 'parentId', this.value)">
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:400;text-transform:none;letter-spacing:0">
+        <input type="checkbox" ${rule.openAfter !== false ? 'checked' : ''} onchange="updateAutomation(${idx}, 'openAfter', this.checked)">
+        Open the folder in a new tab after creation
+      </label>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:6px">Requires Google Drive setup below. Folder ID = the long string in a Drive folder URL.</div>
+    `;
+  } else if (rule.type === 'drive_upload') {
+    fields = `
+      <label>Google Drive URL <span style="color:var(--text-dim);font-weight:400">(leave blank for "My Drive" upload page)</span></label>
+      <input type="text" value="${escapeAttr(rule.driveUrl || '')}" placeholder="https://drive.google.com/drive/folders/..." oninput="updateAutomation(${idx}, 'driveUrl', this.value)">
+      <label>Reminder Note (shown in panel)</label>
+      <input type="text" value="${escapeAttr(rule.reminder || '')}" placeholder="Drop the LOI .docx into the deal folder" oninput="updateAutomation(${idx}, 'reminder', this.value)">
+    `;
+  } else if (rule.type === 'add_note') {
+    fields = `
+      <label>Note to append <span style="color:var(--text-dim);font-weight:400">(prepended with today's date)</span></label>
+      <input type="text" value="${escapeAttr(rule.note || '')}" placeholder="Moved into LOI — attorney engaged" oninput="updateAutomation(${idx}, 'note', this.value)">
+    `;
+  }
+  return `
+    <div class="automation-row">
+      <div class="automation-row-header">
+        ${typeSelect}
+        <button class="btn-remove" onclick="removeAutomation(${idx})">Remove</button>
+      </div>
+      ${fields}
+    </div>`;
+}
+function escapeAttr(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function addAutomation(type) {
+  if (!stageAutomations[currentAutoStage]) stageAutomations[currentAutoStage] = [];
+  const defaults = {
+    toast: { type: 'toast', message: 'New task for {address}' },
+    email: { type: 'email', to: '', subject: 'Update on {address}', body: 'Hi,\n\nQuick note about {address}.\n\nThanks,\nRyan' },
+    calendar: { type: 'calendar', title: 'Follow up: {address}', daysOffset: 7, description: 'Task for {address}' },
+    schedule_meeting: { type: 'schedule_meeting', title: 'Meeting re: {address}', attendees: '', daysOffset: 7, startTime: '10:00', durationMinutes: 60, location: '', description: 'Discuss {address}.' },
+    cancel_calendar: { type: 'cancel_calendar', title: 'Follow up: {address}', description: 'Cancelled — deal moved to {stage}.' },
+    populate_docx: { type: 'populate_docx', templateId: 'listing_agreement', filename: 'ListingAgreement_{address}' },
+    create_docx: { type: 'create_docx', filename: 'Doc_{address}', title: 'Document — {address}', body: 'Re: {address}\n\nThis document was generated automatically when the deal moved to {stage}.\n\nPurchase price: {price}\nProjected revenue: {revenue}\nClose date: {close_date}\n\nNotes:\n{notes}' },
+    create_drive_folder: { type: 'create_drive_folder', folderName: '{address}', parentId: '', openAfter: true },
+    drive_upload: { type: 'drive_upload', driveUrl: '', reminder: 'Upload generated docs for {address}' },
+    add_note: { type: 'add_note', note: 'Moved to {stage}' }
+  };
+  stageAutomations[currentAutoStage].push(defaults[type]);
+  saveAutomations();
+  renderAutomationsModal();
+}
+function updateAutomation(idx, field, value) {
+  const rule = stageAutomations[currentAutoStage][idx];
+  if (!rule) return;
+  if (field === 'type' && value !== rule.type) {
+    // convert the rule type — reset fields to sensible shape
+    const fresh = {
+      toast: { type: 'toast', message: '' },
+      email: { type: 'email', to: '', subject: '', body: '' },
+      calendar: { type: 'calendar', title: '', daysOffset: 7, description: '' },
+      schedule_meeting: { type: 'schedule_meeting', title: '', attendees: '', daysOffset: 7, startTime: '10:00', durationMinutes: 60, location: '', description: '' },
+      cancel_calendar: { type: 'cancel_calendar', title: '', description: '' },
+      populate_docx: { type: 'populate_docx', templateId: 'listing_agreement', filename: '' },
+      create_docx: { type: 'create_docx', filename: '', title: '', body: '' },
+      create_drive_folder: { type: 'create_drive_folder', folderName: '{address}', parentId: '', openAfter: true },
+      drive_upload: { type: 'drive_upload', driveUrl: '', reminder: '' },
+      add_note: { type: 'add_note', note: '' }
+    }[value];
+    stageAutomations[currentAutoStage][idx] = fresh;
+    saveAutomations();
+    renderAutomationsModal();
+    return;
+  }
+  rule[field] = value;
+  saveAutomations();
+  // update the nav count without a full re-render so the inputs keep focus
+  const btns = document.querySelectorAll('#autoStageNav .count');
+  btns.forEach((el, i) => {
+    const sid = STAGES[i].id;
+    el.textContent = (stageAutomations[sid] || []).length;
+  });
+}
+function removeAutomation(idx) {
+  stageAutomations[currentAutoStage].splice(idx, 1);
+  saveAutomations();
+  renderAutomationsModal();
+}
+
+// --- Triggering automations on drop ---
+function fireStageAutomations(deal, newStageId) {
+  const rules = stageAutomations[newStageId] || [];
+  if (rules.length === 0) return;
+  const newStage = STAGES.find(s => s.id === newStageId);
+  const actionableRules = [];
+
+  rules.forEach(rule => {
+    if (rule.type === 'toast') {
+      showToast(applyTokens(rule.message, deal));
+    } else if (rule.type === 'add_note') {
+      // Auto-fire: append a dated note to the deal and refresh
+      addNoteToDeal(deal, applyTokens(rule.note || '', deal));
+    } else {
+      actionableRules.push(rule);
+    }
+  });
+
+  if (actionableRules.length) {
+    showTriggerPanel(deal, newStage, actionableRules);
+  }
+}
+
+function showTriggerPanel(deal, stage, rules) {
+  const panel = document.getElementById('triggerPanel');
+  const title = document.getElementById('triggerPanelTitle');
+  const body = document.getElementById('triggerPanelBody');
+  title.textContent = `${deal.address || 'Deal'} → ${stage.label}`;
+
+  body.innerHTML = rules.map((rule, i) => {
+    if (rule.type === 'email') {
+      const subj = applyTokens(rule.subject, deal);
+      const preview = applyTokens(rule.body, deal).split('\n')[0].slice(0, 80);
+      const toDisplay = rule.to ? `To: ${escapeHtml(rule.to)}` : 'To: (fill in your email client)';
+      return `
+        <div class="trigger-item">
+          <span class="trigger-type email">Email</span>
+          <div class="trigger-title">${escapeHtml(subj)}</div>
+          <div class="trigger-meta">${escapeHtml(toDisplay)} &middot; ${escapeHtml(preview)}${preview.length >= 80 ? '…' : ''}</div>
+          <a class="trigger-action-btn" href="${buildMailto(rule, deal)}">Open Email Draft</a>
+        </div>`;
+    }
+    if (rule.type === 'calendar') {
+      const t = applyTokens(rule.title, deal);
+      const when = formatOffsetDate(rule.daysOffset);
+      return `
+        <div class="trigger-item">
+          <span class="trigger-type calendar">Calendar</span>
+          <div class="trigger-title">${escapeHtml(t)}</div>
+          <div class="trigger-meta">${escapeHtml(when)}</div>
+          <button class="trigger-action-btn" onclick="downloadIcsForRule(${i})">Add to Calendar</button>
+        </div>`;
+    }
+    if (rule.type === 'schedule_meeting') {
+      const t = applyTokens(rule.title, deal);
+      const when = formatOffsetDate(rule.daysOffset) + ' @ ' + (rule.startTime || '10:00');
+      const att = rule.attendees ? `Attendees: ${escapeHtml(rule.attendees)}` : 'No attendees set';
+      return `
+        <div class="trigger-item">
+          <span class="trigger-type meeting">Meeting</span>
+          <div class="trigger-title">${escapeHtml(t)}</div>
+          <div class="trigger-meta">${escapeHtml(when)} &middot; ${att}</div>
+          <button class="trigger-action-btn" onclick="downloadMeetingIcsForRule(${i})">Download Meeting .ics</button>
+        </div>`;
+    }
+    if (rule.type === 'cancel_calendar') {
+      const t = applyTokens(rule.title, deal);
+      return `
+        <div class="trigger-item">
+          <span class="trigger-type cancel">Cancel</span>
+          <div class="trigger-title">${escapeHtml(t)}</div>
+          <div class="trigger-meta">Will cancel a previously-imported event with this title</div>
+          <button class="trigger-action-btn" onclick="downloadCancellationIcsForRule(${i})">Download Cancellation .ics</button>
+        </div>`;
+    }
+    if (rule.type === 'create_docx') {
+      const t = applyTokens(rule.title || rule.filename || 'Document', deal);
+      const fname = (applyTokens(rule.filename || 'document', deal).replace(/[^a-z0-9_\-]+/gi, '_').slice(0, 60) || 'document') + '.docx';
+      return `
+        <div class="trigger-item">
+          <span class="trigger-type docx">Word Doc</span>
+          <div class="trigger-title">${escapeHtml(t)}</div>
+          <div class="trigger-meta">Will download as ${escapeHtml(fname)}</div>
+          <button class="trigger-action-btn" onclick="generateDocxForRule(${i})">Generate &amp; Download .docx</button>
+        </div>`;
+    }
+    if (rule.type === 'populate_docx') {
+      const tpl = EMBEDDED_TEMPLATES[rule.templateId];
+      const tplName = tpl ? tpl.name : 'Unknown template';
+      const fname = (applyTokens(rule.filename || 'document', deal).replace(/[^a-z0-9_\-]+/gi, '_').slice(0, 60) || 'document') + '.docx';
+      return `
+        <div class="trigger-item">
+          <span class="trigger-type populate">Fill Template</span>
+          <div class="trigger-title">${escapeHtml(tplName)}</div>
+          <div class="trigger-meta">Will download as ${escapeHtml(fname)}</div>
+          <button class="trigger-action-btn" onclick="openFillTemplateModal(${i})">Fill &amp; Generate</button>
+        </div>`;
+    }
+    if (rule.type === 'create_drive_folder') {
+      const folderName = applyTokens(rule.folderName || '{address}', deal);
+      const connected = isDriveConnected();
+      return `
+        <div class="trigger-item">
+          <span class="trigger-type gdrive">Drive Folder</span>
+          <div class="trigger-title">Create folder: ${escapeHtml(folderName)}</div>
+          <div class="trigger-meta">${connected ? 'Connected to Google Drive' : 'Not connected — set up in Automations modal first'}</div>
+          <button class="trigger-action-btn" onclick="createDriveFolderForRule(${i})">${connected ? 'Create Folder' : 'Connect &amp; Create'}</button>
+        </div>`;
+    }
+    if (rule.type === 'drive_upload') {
+      const url = rule.driveUrl ? rule.driveUrl : 'https://drive.google.com/drive/my-drive';
+      const reminder = applyTokens(rule.reminder || 'Upload to Google Drive', deal);
+      return `
+        <div class="trigger-item">
+          <span class="trigger-type drive">Drive</span>
+          <div class="trigger-title">${escapeHtml(reminder)}</div>
+          <div class="trigger-meta">Opens ${escapeHtml(rule.driveUrl ? 'configured Drive folder' : 'your Google Drive')} in a new tab</div>
+          <a class="trigger-action-btn" href="${escapeAttr(url)}" target="_blank" rel="noopener">Open Google Drive</a>
+        </div>`;
+    }
+    return '';
+  }).join('');
+
+  // Stash rules on the panel for the download handler
+  panel._rules = rules;
+  panel._deal = deal;
+  panel.classList.add('open');
+}
+function closeTriggerPanel() {
+  document.getElementById('triggerPanel').classList.remove('open');
+}
+
+function formatOffsetDate(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + (parseInt(days) || 0));
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function buildMailto(rule, deal) {
+  const to = encodeURIComponent(rule.to || '');
+  const subject = encodeURIComponent(applyTokens(rule.subject, deal));
+  const body = encodeURIComponent(applyTokens(rule.body, deal));
+  return `mailto:${to}?subject=${subject}&body=${body}`;
+}
+
+function downloadIcsForRule(idx) {
+  const panel = document.getElementById('triggerPanel');
+  const rule = panel._rules[idx];
+  const deal = panel._deal;
+  if (!rule || !deal) return;
+  const title = applyTokens(rule.title, deal);
+  const desc = applyTokens(rule.description || '', deal).replace(/\n/g, '\\n');
+  const date = new Date();
+  date.setDate(date.getDate() + (parseInt(rule.daysOffset) || 0));
+  // All-day event
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const next = new Date(date); next.setDate(next.getDate() + 1);
+  const ny = next.getFullYear();
+  const nm = String(next.getMonth() + 1).padStart(2, '0');
+  const nd = String(next.getDate()).padStart(2, '0');
+  const uid = makeEventUid(deal, title);
+  const stamp = icsStamp();
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Real Estate Deal Tracker//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${y}${m}${d}`,
+    `DTEND;VALUE=DATE:${ny}${nm}${nd}`,
+    `SUMMARY:${icsEscape(title)}`,
+    `DESCRIPTION:${icsEscape(desc)}`,
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+  triggerDownload(ics, (title.replace(/[^a-z0-9]+/gi, '_').slice(0, 40) || 'event') + '.ics', 'text/calendar;charset=utf-8');
+  showToast('Calendar event downloaded — open the .ics file to add it');
+}
+
+// --- Shared .ics + download helpers ---
+function icsEscape(s) {
+  return String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+}
+function icsStamp() {
+  return new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+}
+function slugify(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'event';
+}
+function makeEventUid(deal, title) {
+  // Deterministic UID so a 'cancel_calendar' rule with the same title for the
+  // same deal will match the originally-imported event in any calendar app.
+  return `evt-${deal && deal.id ? deal.id : 'noid'}-${slugify(title)}@re-tracker`;
+}
+function triggerDownload(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// --- Cancellation .ics: matches a previously imported event by title+deal ---
+function downloadCancellationIcsForRule(idx) {
+  const panel = document.getElementById('triggerPanel');
+  const rule = panel._rules[idx];
+  const deal = panel._deal;
+  if (!rule || !deal) return;
+  const title = applyTokens(rule.title, deal);
+  const desc = applyTokens(rule.description || '', deal);
+  const uid = makeEventUid(deal, title);
+  const stamp = icsStamp();
+  // DTSTART is required; use today as a placeholder (cancellation matches by UID, not date)
+  const today = new Date();
+  const y = today.getFullYear();
+  const m = String(today.getMonth() + 1).padStart(2, '0');
+  const d = String(today.getDate()).padStart(2, '0');
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Real Estate Deal Tracker//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:CANCEL',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${y}${m}${d}`,
+    'SEQUENCE:1',
+    'STATUS:CANCELLED',
+    `SUMMARY:${icsEscape(title)}`,
+    `DESCRIPTION:${icsEscape(desc)}`,
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+  triggerDownload(ics, 'CANCEL_' + slugify(title) + '.ics', 'text/calendar;charset=utf-8');
+  showToast('Cancellation .ics downloaded — import it to remove the event');
+}
+
+// --- Schedule meeting .ics: timed event with attendees ---
+function downloadMeetingIcsForRule(idx) {
+  const panel = document.getElementById('triggerPanel');
+  const rule = panel._rules[idx];
+  const deal = panel._deal;
+  if (!rule || !deal) return;
+  const title = applyTokens(rule.title, deal);
+  const desc = applyTokens(rule.description || '', deal);
+  const location = applyTokens(rule.location || '', deal);
+
+  // Parse start time
+  const [hStr, minStr] = String(rule.startTime || '10:00').split(':');
+  const h = Math.min(23, Math.max(0, parseInt(hStr) || 10));
+  const min = Math.min(59, Math.max(0, parseInt(minStr) || 0));
+  const start = new Date();
+  start.setDate(start.getDate() + (parseInt(rule.daysOffset) || 0));
+  start.setHours(h, min, 0, 0);
+  const dur = parseInt(rule.durationMinutes) || 60;
+  const end = new Date(start.getTime() + dur * 60000);
+
+  const fmtLocal = (d) =>
+    d.getFullYear() +
+    String(d.getMonth() + 1).padStart(2, '0') +
+    String(d.getDate()).padStart(2, '0') + 'T' +
+    String(d.getHours()).padStart(2, '0') +
+    String(d.getMinutes()).padStart(2, '0') + '00';
+
+  const uid = makeEventUid(deal, title);
+  const stamp = icsStamp();
+
+  const attendeeLines = String(rule.attendees || '')
+    .split(/[,;]/)
+    .map(s => s.trim())
+    .filter(Boolean)
+    .map(addr => `ATTENDEE;CN=${icsEscape(addr)};RSVP=TRUE:mailto:${addr}`);
+
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Real Estate Deal Tracker//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:REQUEST',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${fmtLocal(start)}`,
+    `DTEND:${fmtLocal(end)}`,
+    `SUMMARY:${icsEscape(title)}`,
+    `DESCRIPTION:${icsEscape(desc)}`
+  ];
+  if (location) lines.push(`LOCATION:${icsEscape(location)}`);
+  attendeeLines.forEach(l => lines.push(l));
+  lines.push('END:VEVENT', 'END:VCALENDAR');
+  triggerDownload(lines.join('\r\n'), 'MEETING_' + slugify(title) + '.ics', 'text/calendar;charset=utf-8');
+  showToast('Meeting .ics downloaded — open it to send invites');
+}
+
+// --- Create Word document via docx.js ---
+function generateDocxForRule(idx) {
+  const panel = document.getElementById('triggerPanel');
+  const rule = panel._rules[idx];
+  const deal = panel._deal;
+  if (!rule || !deal) return;
+  if (typeof window.docx === 'undefined') {
+    showToast('docx library failed to load — check your internet connection');
+    return;
+  }
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = window.docx;
+  const titleText = applyTokens(rule.title || '', deal) || 'Document';
+  const bodyText = applyTokens(rule.body || '', deal);
+  const filename = (applyTokens(rule.filename || 'document', deal)
+    .replace(/[^a-z0-9_\-]+/gi, '_').slice(0, 60) || 'document') + '.docx';
+
+  const children = [];
+  if (titleText) {
+    children.push(new Paragraph({
+      heading: HeadingLevel.HEADING_1,
+      alignment: AlignmentType.LEFT,
+      children: [new TextRun({ text: titleText, bold: true })]
+    }));
+  }
+  // Split body on blank lines for paragraphs; preserve line breaks within paragraphs.
+  const paragraphs = bodyText.split(/\n\s*\n/);
+  paragraphs.forEach(p => {
+    const lines = p.split('\n');
+    const runs = [];
+    lines.forEach((line, i) => {
+      if (i > 0) runs.push(new TextRun({ break: 1 }));
+      runs.push(new TextRun(line));
+    });
+    children.push(new Paragraph({ children: runs }));
+  });
+
+  const doc = new Document({ sections: [{ properties: {}, children }] });
+  Packer.toBlob(doc).then(blob => {
+    triggerBlobDownload(blob, filename);
+    showToast('Word document downloaded: ' + filename);
+  }).catch(err => {
+    console.error(err);
+    showToast('Failed to generate document');
+  });
+}
+
+// --- Add note to deal: append a dated line to deal.notes and refresh ---
+function addNoteToDeal(deal, noteText) {
+  if (!noteText) return;
+  const today = new Date();
+  const stamp = today.getFullYear() + '-' +
+    String(today.getMonth() + 1).padStart(2, '0') + '-' +
+    String(today.getDate()).padStart(2, '0');
+  const line = `[${stamp}] ${noteText}`;
+  deal.notes = deal.notes ? (deal.notes + '\n' + line) : line;
+  save();
+  render();
+}
+
+// ============================================================
+// POPULATE DOCX TEMPLATE
+// ============================================================
+function parseAddress(addr) {
+  // Heuristic: "123 Main St, Tampa, FL 33606" -> {street, city, state, zip}
+  // Returns blanks for fields it can't parse confidently.
+  const out = { street: '', city: '', state: '', zip: '' };
+  if (!addr) return out;
+  const parts = addr.split(',').map(s => s.trim());
+  out.street = parts[0] || '';
+  if (parts.length >= 2) out.city = parts[1] || '';
+  if (parts.length >= 3) {
+    // last chunk like "FL 33606" or "Florida 33606" or just "FL"
+    const m = parts[parts.length - 1].match(/^([A-Za-z]{2,})\s*(\d{5}(-\d{4})?)?$/);
+    if (m) {
+      out.state = m[1].length === 2 ? m[1].toUpperCase() : m[1];
+      out.zip = m[2] || '';
+    } else {
+      // Maybe "FL" only, or "33606" only
+      if (/^\d{5}/.test(parts[parts.length - 1])) out.zip = parts[parts.length - 1];
+      else out.state = parts[parts.length - 1];
+    }
+  }
+  return out;
+}
+
+function getTemplateDefaultValue(placeholder, deal, persisted) {
+  // Persisted user-entered value always wins
+  if (persisted && persisted[placeholder.key] !== undefined && persisted[placeholder.key] !== '') {
+    return persisted[placeholder.key];
+  }
+  const addr = parseAddress(deal.address || '');
+  switch (placeholder.from) {
+    case 'price':         return deal.price ? formatMoney(deal.price) : '';
+    case 'address_first': return addr.street || (deal.address || '');
+    case 'address_city':  return addr.city || '';
+    case 'address_state': return addr.state || 'FL';
+    case 'address_zip':   return addr.zip || '';
+    case 'fl_default':    return 'FL';
+    case 'persisted':
+    default:              return '';
+  }
+}
+
+let _fillTemplateContext = null; // { rule, deal, ruleIndex }
+function openFillTemplateModal(ruleIdx) {
+  const panel = document.getElementById('triggerPanel');
+  const rule = panel._rules[ruleIdx];
+  const deal = panel._deal;
+  if (!rule || !deal) return;
+  const tpl = EMBEDDED_TEMPLATES[rule.templateId];
+  if (!tpl) { showToast('Template not found: ' + rule.templateId); return; }
+
+  _fillTemplateContext = { rule, deal };
+  document.getElementById('fillTemplateTitle').textContent = 'Fill: ' + tpl.name;
+  document.getElementById('fillTemplateDealInfo').innerHTML =
+    '<strong>Deal:</strong> ' + escapeHtml(deal.address || '(no address)') +
+    (deal.price ? ' &middot; <strong>Price:</strong> ' + formatMoney(deal.price) : '');
+
+  const persisted = (deal.templateData && deal.templateData[rule.templateId]) || {};
+  const body = document.getElementById('fillTemplateBody');
+  body.innerHTML = tpl.placeholders.map(ph => {
+    const val = getTemplateDefaultValue(ph, deal, persisted);
+    const input = ph.multiline
+      ? `<textarea id="ftpl_${ph.key}">${escapeHtml(val)}</textarea>`
+      : `<input type="text" id="ftpl_${ph.key}" value="${escapeAttr(val)}">`;
+    return `<div class="fill-field"><label>${escapeHtml(ph.label)}</label>${input}</div>`;
+  }).join('');
+
+  document.getElementById('fillTemplateOverlay').classList.add('open');
+}
+function closeFillTemplateModal() {
+  document.getElementById('fillTemplateOverlay').classList.remove('open');
+  _fillTemplateContext = null;
+}
+function generatePopulatedDocx() {
+  if (!_fillTemplateContext) return;
+  const { rule, deal } = _fillTemplateContext;
+  const tpl = EMBEDDED_TEMPLATES[rule.templateId];
+  if (!tpl) return;
+
+  // Collect form values
+  const data = {};
+  tpl.placeholders.forEach(ph => {
+    const el = document.getElementById('ftpl_' + ph.key);
+    data[ph.key] = el ? el.value : '';
+  });
+
+  // Persist back to deal for next time
+  if (!deal.templateData) deal.templateData = {};
+  deal.templateData[rule.templateId] = Object.assign({}, deal.templateData[rule.templateId] || {}, data);
+  save();
+
+  // Verify libs loaded
+  if (typeof window.PizZip === 'undefined' || typeof window.docxtemplater === 'undefined') {
+    showToast('Template libraries failed to load — check your internet connection');
+    return;
+  }
+
+  try {
+    // Decode the embedded base64 .docx into a binary string
+    const binary = atob(tpl.base64);
+    const zip = new PizZip(binary);
+    const doc = new docxtemplater(zip, {
+      paragraphLoop: true,
+      linebreaks: true,
+      delimiters: { start: '{{', end: '}}' }
+    });
+    doc.render(data);
+    const blob = doc.getZip().generate({
+      type: 'blob',
+      mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    });
+    const fname = (applyTokens(rule.filename || tpl.name, deal)
+      .replace(/[^a-z0-9_\-]+/gi, '_').slice(0, 60) || 'document') + '.docx';
+    triggerBlobDownload(blob, fname);
+    showToast('Document downloaded: ' + fname);
+    closeFillTemplateModal();
+  } catch (err) {
+    console.error('docxtemplater error:', err);
+    let msg = 'Template generation failed';
+    if (err && err.properties && err.properties.errors) {
+      msg += ': ' + err.properties.errors.map(e => e.message).join('; ');
+    }
+    showToast(msg);
+  }
+}
+
+// ============================================================
+// GOOGLE DRIVE OAUTH + FOLDER CREATION
+// ============================================================
+const DRIVE_STORAGE_KEY = 're_drive_auth';
+let driveAuth = loadDriveAuth();
+let driveTokenClient = null;
+
+function loadDriveAuth() {
+  try {
+    const raw = localStorage.getItem(DRIVE_STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { clientId: '', token: null, expiresAt: 0 };
+}
+function saveDriveAuth() {
+  localStorage.setItem(DRIVE_STORAGE_KEY, JSON.stringify(driveAuth));
+}
+function isDriveConnected() {
+  return !!(driveAuth.clientId && driveAuth.token && Date.now() < (driveAuth.expiresAt - 60000));
+}
+function updateDriveStatusUI() {
+  const inp = document.getElementById('driveClientIdInput');
+  if (inp) inp.value = driveAuth.clientId || '';
+  const origin = document.getElementById('driveOriginCode');
+  if (origin) origin.textContent = window.location.origin === 'null' || !window.location.origin ? '(open this file from a web server, file:// origins are not allowed by Google)' : window.location.origin;
+  const status = document.getElementById('driveStatus');
+  if (!status) return;
+  status.classList.remove('connected', 'error');
+  if (!driveAuth.clientId) {
+    status.textContent = 'No Client ID saved.';
+  } else if (isDriveConnected()) {
+    status.textContent = 'Connected. Token valid until ' + new Date(driveAuth.expiresAt).toLocaleTimeString() + '.';
+    status.classList.add('connected');
+  } else {
+    status.textContent = 'Client ID saved, but not connected. Click Connect.';
+  }
+}
+function saveDriveClientId() {
+  const inp = document.getElementById('driveClientIdInput');
+  if (!inp) return;
+  driveAuth.clientId = inp.value.trim();
+  driveAuth.token = null;
+  driveAuth.expiresAt = 0;
+  saveDriveAuth();
+  driveTokenClient = null;
+  updateDriveStatusUI();
+  showToast('Drive Client ID saved');
+}
+function disconnectGoogleDrive() {
+  driveAuth.token = null;
+  driveAuth.expiresAt = 0;
+  saveDriveAuth();
+  driveTokenClient = null;
+  updateDriveStatusUI();
+  showToast('Disconnected from Google Drive');
+}
+function ensureGisLoaded() {
+  return new Promise((resolve, reject) => {
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) return resolve();
+    const start = Date.now();
+    const iv = setInterval(() => {
+      if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+        clearInterval(iv); resolve();
+      } else if (Date.now() - start > 8000) {
+        clearInterval(iv); reject(new Error('Google Identity Services failed to load'));
+      }
+    }, 150);
+  });
+}
+async function connectGoogleDrive(silent) {
+  if (!driveAuth.clientId) {
+    if (!silent) showToast('Paste your Client ID and click Save first');
+    return Promise.reject(new Error('No Client ID'));
+  }
+  try {
+    await ensureGisLoaded();
+  } catch (e) {
+    showToast(e.message);
+    return Promise.reject(e);
+  }
+  return new Promise((resolve, reject) => {
+    try {
+      driveTokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: driveAuth.clientId,
+        scope: 'https://www.googleapis.com/auth/drive.file',
+        callback: (resp) => {
+          if (resp.error) {
+            const msg = 'Drive auth failed: ' + (resp.error_description || resp.error);
+            showToast(msg);
+            return reject(new Error(msg));
+          }
+          driveAuth.token = resp.access_token;
+          driveAuth.expiresAt = Date.now() + ((resp.expires_in || 3600) * 1000);
+          saveDriveAuth();
+          updateDriveStatusUI();
+          if (!silent) showToast('Connected to Google Drive');
+          resolve(driveAuth.token);
+        },
+        error_callback: (err) => {
+          const msg = 'Drive auth error: ' + (err.message || err.type || 'unknown');
+          showToast(msg);
+          reject(new Error(msg));
+        }
+      });
+      // prompt: '' opens the consent / account-chooser if needed; falls through silently if cached
+      driveTokenClient.requestAccessToken({ prompt: silent ? '' : 'consent' });
+    } catch (e) {
+      showToast('Drive init failed: ' + e.message);
+      reject(e);
+    }
+  });
+}
+async function ensureDriveToken() {
+  if (isDriveConnected()) return driveAuth.token;
+  return connectGoogleDrive(true);
+}
+async function createDriveFolderForRule(ruleIdx) {
+  const panel = document.getElementById('triggerPanel');
+  const rule = panel._rules[ruleIdx];
+  const deal = panel._deal;
+  if (!rule || !deal) return;
+  if (!driveAuth.clientId) {
+    showToast('Set up Google Drive in the Automations modal first');
+    openAutomationsModal();
+    return;
+  }
+  const folderName = applyTokens(rule.folderName || '{address}', deal) || 'New Folder';
+  try {
+    const token = await ensureDriveToken();
+    const body = {
+      name: folderName,
+      mimeType: 'application/vnd.google-apps.folder'
+    };
+    if (rule.parentId) body.parents = [rule.parentId];
+    const resp = await fetch('https://www.googleapis.com/drive/v3/files?fields=id,name,webViewLink', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+    if (!resp.ok) {
+      const errBody = await resp.text();
+      throw new Error('Drive API ' + resp.status + ': ' + errBody.slice(0, 200));
+    }
+    const folder = await resp.json();
+    const url = folder.webViewLink || ('https://drive.google.com/drive/folders/' + folder.id);
+    showToast('Created Drive folder: ' + folderName);
+    if (rule.openAfter !== false) {
+      window.open(url, '_blank', 'noopener');
+    }
+    // Drop a note on the deal so we have a record
+    addNoteToDeal(deal, 'Created Drive folder "' + folderName + '" — ' + url);
+  } catch (err) {
+    console.error(err);
+    showToast('Drive folder creation failed: ' + err.message);
+  }
+}
+
+// --- INIT ---
+// Run Box sync on first load
+(function() {
+  const alreadySynced = deals.some(d => d._boxSynced);
+  if (!alreadySynced) {
+    const result = syncBoxDocuments();
+    if (result.matched > 0) {
+      console.log('Box sync: matched ' + result.matched + ' deals, added ' + result.synced + ' document links');
+    }
+  }
+})();
+
+render();
+</script>
+</body>
+</html>
